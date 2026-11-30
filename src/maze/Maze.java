@@ -1,8 +1,15 @@
 package maze;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public final class Maze {
+    private static final int[][] DIRECTIONS = {
+        {-1, 0}, // Up
+        {1, 0},  // Down
+        {0, -1}, // Left
+        {0, 1}   // Right
+    };
     private final List<String> rows;
     private final Cell start;
     private final Cell exit;
@@ -48,7 +55,28 @@ public final class Maze {
 
     /** Legal destinations one move from an open cell. */
     public List<Cell> neighbours(Cell p) {
-        // TODO A: choose a fixed direction order, filter via open(), and document it.
-        return List.of();
+        List<Cell> result = new ArrayList<>();
+
+        // cek atas
+        if (open(p.offset(-1, 0))) {
+            result.add(p.offset(-1, 0));
+        }
+
+        // cek bawah
+        if (open(p.offset(1, 0))) {
+            result.add(p.offset(1, 0));
+        }
+
+        // cek kiri
+        if (open(p.offset(0, -1))) {
+            result.add(p.offset(0, -1));
+        }
+
+        // cek kanan
+        if (open(p.offset(0, 1))) {
+            result.add(p.offset(0, 1));
+        }
+
+        return result;
     }
 }
