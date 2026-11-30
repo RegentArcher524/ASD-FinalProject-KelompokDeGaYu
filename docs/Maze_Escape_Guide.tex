@@ -1,0 +1,149 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=22mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,tabularx,booktabs,xcolor,enumitem,fancyhdr,hyperref,tikz}
+\usetikzlibrary{arrows.meta}
+\definecolor{ink}{HTML}{18364B}\definecolor{accent}{HTML}{006A66}
+\hypersetup{colorlinks=true,urlcolor=accent,pdftitle={Maze Escape | ES234317}}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small ES234317 \quad Algorithm and Data Structures}\fancyhead[R]{\small Gasal 2026/2027}\fancyfoot[L]{\small Maze Escape \quad Group capstone}\fancyfoot[R]{\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlist{leftmargin=*,topsep=3pt,itemsep=3pt}
+\newcommand{\pagehead}[2]{{\small\sffamily\bfseries\color{accent}#1}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip}
+\newcommand{\sub}[1]{\par\vspace{5pt}{\large\bfseries\color{ink}#1}\par}
+\newcommand{\step}[2]{\par\vspace{4pt}\textbf{\color{accent}#1}\enspace\textbf{#2}\par}
+\newcommand{\code}[1]{\texttt{#1}}
+\begin{document}
+\pagehead{PROJECT SPECIFICATION}{Maze Escape}
+Build a desktop game in which the player navigates from an entrance to an exit. At any junction, the player can ask for one step on a shortest route. Which turn should the game suggest if two routes are equally short?
+
+\begin{tabularx}{\linewidth}{@{}lX@{}}\toprule
+Course & ES234317 Algorithm and Data Structures, 4 credits\\
+Cohort & Undergraduate, Semester 3, Gasal 2026/2027\\
+Team and duration & 2 or 3 students; three weeks\\
+Platform & Java 17 or later, Swing and standard Java collections\\\bottomrule
+\end{tabularx}
+\sub{What counts as a finished game?}
+\begin{enumerate}
+\item Play one fixed maze. Move one open square up, down, left or right using a key or button. Each successful move costs one step. Walls, boundaries and attempted moves after victory leave the state unchanged.
+\item Show the player, exit, walls, move count and victory message. Restart restores the entrance, zero moves and a clear hint.
+\item Implement breadth-first search (BFS). Hint marks the next square on a shortest route from the \emph{current} position. Preserve the player position and move count. Handle an unreachable exit and a player already at the exit.
+\item Add one small improvement for a specific player need. Test it with one classmate. Demonstrate one algorithmic decision using a hand trace and executable checks.
+\end{enumerate}
+\sub{Plan your three weeks}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}\toprule
+ & Working checkpoint & Estimated hours per student\\\midrule
+Week 1 & Playable movement and restart & 3--4 hours for setup, modelling and tests\\
+Week 2 & Shortest-route hint from any position & 4--5 hours for tracing, BFS and integration\\
+Week 3 & Tested feature and submission & 3--4 hours for playtesting, fixes and demo\\\bottomrule
+\end{tabularx}
+The estimate assumes familiarity with Java classes, loops and collections. One level, one search algorithm and one small improvement meet the full scope. Both team sizes receive the same map loader, Swing board and input controls.
+
+\newpage
+\pagehead{DESIGN REFERENCE}{UML class diagram}
+The diagram shows selected members of the starter. Solid arrows indicate stored references, the dashed arrow indicates a dependency, and the dashed line with a hollow triangle indicates interface realisation. A plus sign marks a public member and a minus sign marks a private member.
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,box/.style={draw=ink,fill=accent!4,align=left,font=\small,inner sep=5pt},assoc/.style={-{Stealth},draw=ink},dep/.style={dashed,-{Stealth},draw=ink},real/.style={dashed,-{Triangle[open,length=3mm]},draw=ink}]
+\node[box] (ui) at (0,0) {\textbf{MazeApp} (extends JPanel)\\\rule{4.6cm}{.3pt}\\$-$ game : GameState\\$-$ hint : Cell\\$-$ showHint() : void};
+\node[box] (game) at (0,-3.0) {\textbf{GameState}\\\rule{4.6cm}{.3pt}\\$-$ player : Cell\\$-$ moves : int\\$+$ move(dr, dc) : boolean\\$+$ reset() : void\\$+$ route() : List\textless Cell\textgreater};
+\node[box] (map) at (-3.7,-6.5) {\textbf{Maze}\\\rule{4.5cm}{.3pt}\\$-$ rows : List\textless String\textgreater\\$+$ open(p) : boolean\\$+$ neighbours(p) : List\textless Cell\textgreater\\$+$ start(), exit() : Cell};
+\node[box] (iface) at (3.35,-6.5) {\textit{$\langle\!\langle$interface$\rangle\!\rangle$} \textbf{PathFinder}\\\rule{5.2cm}{.3pt}\\$+$ path(maze, from, to) : List\textless Cell\textgreater};
+\node[box] (cell) at (-3.7,-9.4) {\textit{$\langle\!\langle$record$\rangle\!\rangle$} \textbf{Cell}\\\rule{4.5cm}{.3pt}\\$+$ row(), col() : int\\$+$ offset(dr, dc) : Cell};
+\node[box] (bfs) at (3.35,-9.4) {\textbf{BfsFinder}\\\rule{5.2cm}{.3pt}\\$+$ path(maze, from, to) : List\textless Cell\textgreater};
+\draw[assoc] (ui)--node[right]{\small 1} (game);
+\draw[assoc] (game.south west)--node[left]{\small 1} (map.north);
+\draw[assoc] (game.south east)--node[right]{\small 1} (iface.north);
+\draw[assoc] (map)--node[right]{\small start, exit} (cell);
+\draw[real] (bfs)--(iface);
+\draw[dep] (bfs.west)--node[above,sloped]{\scriptsize traverses} (map.south east);
+\end{tikzpicture}
+\end{center}
+\sub{Follow one button press}
+\textbf{Right} calls \code{GameState.move(0,1)}. The state asks the maze whether the proposed cell is a neighbour. A legal move updates position and count. The panel reads the state and redraws the board.
+
+\textbf{Hint} calls \code{GameState.route()}. Through \code{PathFinder}, the state asks \code{BfsFinder} for a route. The panel marks the second cell if there is one. This separation lets you test routes without opening a Swing window.
+
+\newpage
+\pagehead{WEEK 1}{Get from the entrance to the exit}
+\step{01}{Run the starter together}
+Install JDK 17+ and extract or clone the repository. Open a terminal in the directory containing \code{sources.txt}. Run these commands.
+\begin{verbatim}
+javac --release 17 -d out "@sources.txt"
+java -cp out maze.Checks
+java -cp out maze.MazeApp
+\end{verbatim}
+Expect the supplied model checks to pass. Find \code{P} (player), \code{E} (exit) and \code{\#} (wall). Press Right, Hint and Restart. Movement initially stays in place and Hint displays a development message. Match the first row in \code{MazeApp.DEMO} to the screen.
+\step{02}{Turn the map into a graph}
+Each open cell, including entrance and exit, is a vertex. Join two vertices by an undirected edge when an orthogonal step connects them. Coordinates are zero-based (row, column). Moving down increases the row. On paper, draw the graph for this map.
+\begin{verbatim}
+S#E
+...
+\end{verbatim}
+There are five vertices and four edges. The only neighbour of (0,0) is (1,0). Which cell lies two steps from the entrance? Mark the start and end of the walk.
+\step{03}{Implement legal neighbours (TODO A)}
+Open \code{Maze.neighbours}. Choose a fixed order for the four directions. Build candidate cells using \code{Cell.offset} and keep those accepted by \code{Maze.open}. Return an empty list for a blocked or out-of-bounds origin. Check a corner, wall, corridor and junction. Verify that each legal edge works in both directions.
+\step{04}{Implement movement (TODO B)}
+Open \code{GameState.move}. Determine the proposed destination. Accept it only when play is active and it is a legal neighbour. On success, update position, increment the count once and return true. Rejected moves return false. The starter detects victory from the player's position. Trace what happens when a player tries to leave the exit.
+\step{05}{Verify the first playable build}
+Recompile and run \code{java -cp out maze.Checks milestones}. The runner checks A and B before reaching the unfinished search. Play the demo, try a wall, reach the exit and restart. Commit the working version. In pairs, swap the driver and reviewer. In trios, rotate the test author into the driver role next week.
+
+\newpage
+\pagehead{WEEK 2}{Build a hint the player can trust}
+\step{06}{Agree on the path contract}
+\code{path(maze, from, to)} receives two open cells. A successful route contains both endpoints in walking order. Its length in \emph{moves} is the list size minus one. Equal endpoints return a singleton list. An unreachable destination returns an empty list. Keep the search state local to each call.
+\step{07}{Trace BFS before opening the editor}
+On the Week 1 map, start with (0,0) in a first-in, first-out queue. Mark it discovered. Remove the front cell and append each undiscovered neighbour. Record a parent on first discovery. The first two expansions are shown below. Finish the trace until you remove the exit.
+\begin{center}\begin{tabular}{@{}lll@{}}\toprule
+Removed & Queue after expansion & Parent recorded\\\midrule
+(0,0) & [(1,0)] & (1,0) from (0,0)\\
+(1,0) & [(1,1)] & (1,1) from (1,0)\\\bottomrule
+\end{tabular}\end{center}
+On a map with a loop, two cells may discover the same neighbour. What could happen if you overwrite its parent or wait until removal before marking it discovered?
+\step{08}{Implement the search (TODO C)}
+In \code{BfsFinder.path}, choose a FIFO queue and a way to recognise discovered cells. Java's \code{ArrayDeque} supports queue operations. A map keyed by \code{Cell} or a rectangular array can store parents. Start with \code{from}, visit neighbours from TODO A, and stop when the target is reached or the queue is exhausted. Decide how the start is marked so a cycle cannot rediscover it.
+\step{09}{Recover a route and connect it to Hint}
+Follow parent links from exit to start, then put the cells in walking order. Compare against the four-move detour on page 3. Inspect \code{MazeApp.showHint}. Index 1 is the next step. Walk away from the entrance and request another hint. Confirm the suggested square is adjacent to the new position. A successful move clears the old marker.
+\step{10}{Defend one algorithmic decision}
+Use the open map \code{S.} / \code{.E} (two rows). Trace it under two different neighbour orders. Record the first suggestion and total length for each order. Explain how equal-cost edges and FIFO layers guarantee minimum move count, why the parent links form a tree over discovered cells, and why two valid hints can differ. For $V$ walkable cells and $E$ legal undirected edges, justify the $O(V+E)$ traversal bound. State the extra storage for your representation, including arrays allocated for wall cells.
+
+\newpage
+\pagehead{WEEK 3}{Verify the game and make one design choice}
+\step{11}{Choose a feature you can finish in one session}
+Name a player and a difficulty they face. Sketch two treatments and choose one. A first-time player may overlook the hint marker. Compare a visible direction label with a message naming the next cell. Another possibility is a victory summary comparing the player's move count to the shortest opening route. Write one pass condition before implementation. Budget about an hour for this feature.
+\step{12}{Turn examples into repeatable checks}
+Extend \code{test/maze/Checks.java}. Recompile before each run. For a returned route, check both endpoints, each consecutive edge, and the expected move count. Several shortest routes may pass. Each slash below separates two rows.\par
+\begin{tabularx}{\linewidth}{@{}p{.26\linewidth}X@{}}\toprule
+Fixture or action & Expected observation\\\midrule
+\code{S\#E / ...} & Four-move detour. Hint from (0,0) points down. From (1,1) it points right. Repeated hints preserve position and count.\\
+\code{S. / .E} & Two-move shortest path. Either first step is legal. Search terminates despite the cycle.\\
+\code{S\#E} (one row) & Empty route. The UI reports that the exit is unreachable. Temporarily launch this fixture instead of DEMO for the manual test, then restore DEMO.\\
+Equal endpoints & A singleton route has zero moves. Test directly on the finder with the same open cell as both endpoints.\\
+\code{SE} (one row) & Left from start and a diagonal attempt have no effect. Right wins in one move. Further moves are ignored. Restart restores start and zero moves.\\
+Hint lifecycle & Request a hint, take a legal step, and check that the marker clears. Repeat and restart. Verify key and button input agree.\\\bottomrule
+\end{tabularx}
+\step{13}{Playtest and revise}
+Ask a classmate to try the feature without coaching. Record the task, their first action, what happened and one revision or reason for retaining the design. If you make a change, give them the same task again.
+\step{14}{Prepare a reproducible submission}
+Submit the GitHub repository URL and commit hash. Include build/run/test commands, sources and a two-page design note. On page 1, show your final UML and BFS trace. On page 2, give the tie-break result, complexity argument, test outcomes, playtest observation and member contributions. Add any new Java source paths to \code{sources.txt}. Ask a teammate to verify a fresh checkout.
+
+\newpage
+\pagehead{ASSESSMENT AND READING}{Demonstrate the decisions behind the game}
+\sub{Five-minute demonstration}
+Spend the first minute playing and restarting. Use the next two minutes to show a hint after a detour and explain its parent chain. Use the final two minutes for an edge-case test and your feature trial. Each member explains one code decision and identifies a test that would catch a mistake in that implementation.
+\sub{Marking scheme}
+\begin{tabularx}{\linewidth}{@{}r l X@{}}\toprule
+Points & Criterion & Evidence for full credit\\\midrule
+20 & Playable game & Legal movement and counts (8), win and reset (6), usable controls and feedback (6).\\
+20 & Graph and OOP & Correct neighbour model (10), cohesive classes and encapsulation (6), UML matches code (4).\\
+25 & BFS and hint & FIFO discovery and cycle handling (8), parent reconstruction (7), hint from current position (6), endpoint and failure cases (4).\\
+15 & Verification & Repeatable checks (8), trace and tie-break explanation (4), time and space reasoning (3).\\
+10 & Creative decision & Working improvement (5), playtest evidence and rationale (5).\\
+10 & Team delivery & Reproducible repository (4), individual explanations (4), documented contributions (2).\\\bottomrule
+\end{tabularx}
+\sub{References and how to use them}
+\begin{enumerate}
+\item \textbf{E. H. Chua, NTU.} Read the class design and identify how a board widget collaborates with a game model. Relate those responsibilities to \code{MazeApp} and \code{GameState}. \href{https://www3.ntu.edu.sg/home/ehchua/programming/java/JavaGame_Sudoku.html}{\emph{Java Graphics Programming: Assignment --- Sudoku}.}
+\item \textbf{Oracle, The Java Tutorials.} In Week 1, trace how an arrow key and a button can invoke the same Swing action. \href{https://docs.oracle.com/javase/tutorial/uiswing/misc/keybinding.html}{\emph{How to Use Key Bindings}.}
+\item \textbf{Amit Patel, Red Blob Games.} In Week 2, move the endpoints in the frontier diagrams and predict how the search will grow. Work through BFS and path reconstruction. \href{https://www.redblobgames.com/pathfinding/a-star/introduction.html}{\emph{Introduction to the A* Algorithm}.}
+\item \textbf{CP-Algorithms.} After your hand trace, consult the BFS description and shortest-path reconstruction. Explain the reasoning with your own map. \href{https://cp-algorithms.com/graph/breadth-first-search.html}{\emph{Breadth-first search}.}
+\end{enumerate}
+\end{document}
