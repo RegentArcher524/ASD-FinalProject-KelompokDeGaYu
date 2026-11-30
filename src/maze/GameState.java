@@ -29,13 +29,15 @@ public final class GameState {
         if (won()) {
             return false;
         }
+
         Cell next = player.offset(dr, dc);
-        if (!maze.neighbours(player).contains(next)) {
-            return false;
+        if (maze.neighbours(player).contains(next)) {
+            player = next;
+            moves++;
+            return true;
         }
-        player = next;
-        moves++;
-        return true;
+
+        return false;
     }
 
     public List<Cell> route() { return finder.path(maze, player, maze.exit()); }
