@@ -34,5 +34,17 @@ public final class BfsFinder implements PathFinder {
                 }
             }
         }
+        // kalo gaada tujuan atau tujuan tidak ketemu
+        if (!parent.containsKey(to)) {
+            return List.of();
+        }
+        // isi dulu jejak dari tujuan
+        List<Cell> route = new ArrayList<>();
+        for (Cell c = to; c != null; c = parent.get(c)) {
+            route.add(c);
+        }
+        // balikin urutan karena start dari tujuan bukan dari titik awal
+        Collections.reverse(route);
+        return route;
     }
 }
