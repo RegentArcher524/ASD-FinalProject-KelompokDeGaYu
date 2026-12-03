@@ -19,5 +19,20 @@ public final class BfsFinder implements PathFinder {
         queue.add(from);
         parent.put(from, null);
 
+        while (!queue.isEmpty()) {
+            Cell current = queue.poll();
+            // sampe tujuan dia stop
+            if (current.equals(to)) {
+                break;
+            }
+            // nge cek sekitarnya
+            for (Cell next : maze.neighbours(current)) {
+                // kalo belum pernah
+                if (!parent.containsKey(next)) {
+                    parent.put(next, current);
+                    queue.add(next);
+                }
+            }
+        }
     }
 }
