@@ -14,10 +14,21 @@ public final class GameState {
         reset();
     }
 
-    public Maze maze() { return maze; }
-    public Cell player() { return player; }
-    public int moves() { return moves; }
-    public boolean won() { return player.equals(maze.exit()); }
+    public Maze maze() {
+        return maze;
+    }
+
+    public Cell player() {
+        return player;
+    }
+
+    public int moves() {
+        return moves;
+    }
+
+    public boolean won() {
+        return player.equals(maze.exit());
+    }
 
     public void reset() {
         player = maze.start();
@@ -40,5 +51,7 @@ public final class GameState {
         return false;
     }
 
-    public List<Cell> route() { return finder.path(maze, player, maze.exit()); }
+    public List<Cell> route() {
+        return finder.path(maze, player, maze.exit());
+    }
 }

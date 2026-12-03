@@ -38,7 +38,11 @@ public final class MazeApp extends JPanel {
         ask.addActionListener(e -> showHint());
         bar.add(ask);
         JButton reset = new JButton("Restart");
-        reset.addActionListener(e -> { game.reset(); hint = null; draw("Restarted."); });
+        reset.addActionListener(e -> {
+            game.reset();
+            hint = null;
+            draw("Restarted.");
+        });
         bar.add(reset);
         add(grid, BorderLayout.CENTER);
         add(bar, BorderLayout.NORTH);
@@ -49,9 +53,13 @@ public final class MazeApp extends JPanel {
     private void direction(JPanel bar, String label, String key, int dr, int dc) {
         Action action = new AbstractAction(label) {
             public void actionPerformed(ActionEvent event) {
-                if (game.won()) { draw("Exit reached. Restart to play again."); return; }
+                if (game.won()) {
+                    draw("Exit reached. Restart to play again.");
+                    return;
+                }
                 boolean moved = game.move(dr, dc);
-                if (moved) hint = null;
+                if (moved)
+                    hint = null;
                 draw(game.won() ? "Exit reached!" : moved ? "Keep exploring." : "No move.");
             }
         };
@@ -61,7 +69,10 @@ public final class MazeApp extends JPanel {
     }
 
     private void showHint() {
-        if (game.won()) { draw("Already at the exit."); return; }
+        if (game.won()) {
+            draw("Already at the exit.");
+            return;
+        }
         try {
             List<Cell> route = game.route();
             hint = route.size() > 1 ? route.get(1) : null;
@@ -77,9 +88,9 @@ public final class MazeApp extends JPanel {
             for (int c = 0; c < tiles[r].length; c++) {
                 Cell p = new Cell(r, c);
                 JLabel tile = tiles[r][c];
-                String mark = p.equals(game.player()) ? "P" : p.equals(hint) ? "+" :
-                        p.equals(maze.exit()) ? "E" : p.equals(maze.start()) ? "S" :
-                        maze.open(p) ? "" : "#";
+                String mark = p.equals(game.player()) ? "P"
+                        : p.equals(hint) ? "+"
+                                : p.equals(maze.exit()) ? "E" : p.equals(maze.start()) ? "S" : maze.open(p) ? "" : "#";
                 tile.setText(mark);
                 tile.setBackground(maze.open(p) ? new Color(225, 240, 234) : Color.DARK_GRAY);
                 tile.setForeground(maze.open(p) ? Color.BLACK : Color.WHITE);
