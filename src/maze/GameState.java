@@ -54,4 +54,18 @@ public final class GameState {
     public List<Cell> route() {
         return finder.path(maze, player, maze.exit());
     }
+
+    // fitur week 3: nama arah buat hint, biar pemain ga cuma liat tanda +
+    // null kalau ga ada langkah berikutnya (udah di exit / exit ga kejangkau)
+    public String hintDirection() {
+        List<Cell> r = route();
+        if (r.size() < 2) {
+            return null;
+        }
+        Cell next = r.get(1);
+        if (next.row() < player.row()) return "atas";
+        if (next.row() > player.row()) return "bawah";
+        if (next.col() < player.col()) return "kiri";
+        return "kanan";
+    }
 }
