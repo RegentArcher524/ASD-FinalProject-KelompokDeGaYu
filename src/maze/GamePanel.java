@@ -386,9 +386,10 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
             } else {
                 hintsUsed++;
                 sound.playHint();
-                hintPath = new ArrayList<>(route);
+                // Hanya tampilkan satu langkah berikutnya dari rute BFS, bukan seluruh rute terpendek.
+                hintPath = new ArrayList<>(List.of(game.player(), hint));
                 hintAge = 0;
-                hintStep = Math.min(Theme.HINT_STEP, Theme.HINT_MAX_REVEAL / (route.size() - 1));
+                hintStep = Theme.HINT_STEP;
                 int remaining = route.size() - 1;
                 status("Hint: move " + describeDirection(game.player(), hint) + " to (" + hint.row() + "," + hint.col()
                         + ")  ·  " + remaining + (remaining == 1 ? " step left." : " steps left."), HudPanel.Tone.HINT);
