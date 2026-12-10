@@ -9,11 +9,15 @@ import java.awt.geom.Rectangle2D;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * A short-lived visual particle. Positions, sizes and velocities are in CELL units so that
- * particles stay glued to the maze when the window (and therefore the cell size) changes.
+ * A short-lived visual particle. Positions, sizes and velocities are in CELL
+ * units so that
+ * particles stay glued to the maze when the window (and therefore the cell
+ * size) changes.
  */
 public final class Particle {
-    public enum Kind { GLOW, CONFETTI, SPARK }
+    public enum Kind {
+        GLOW, CONFETTI, SPARK
+    }
 
     private static final Rectangle2D.Double SCRATCH_RECT = new Rectangle2D.Double();
     private static final Ellipse2D.Double SCRATCH_OVAL = new Ellipse2D.Double();
@@ -25,7 +29,7 @@ public final class Particle {
     private final Kind kind;
 
     public Particle(Kind kind, double x, double y, double vx, double vy,
-                    double size, double life, double gravity, double drag, Color color) {
+            double size, double life, double gravity, double drag, Color color) {
         this.kind = kind;
         this.x = x;
         this.y = y;
@@ -82,7 +86,8 @@ public final class Particle {
 
     public void paint(Graphics2D g, double ox, double oy, double cell) {
         double k = 1 - age / life;
-        if (k <= 0) return;
+        if (k <= 0)
+            return;
         double px = ox + x * cell;
         double py = oy + y * cell;
         double s = size * cell;

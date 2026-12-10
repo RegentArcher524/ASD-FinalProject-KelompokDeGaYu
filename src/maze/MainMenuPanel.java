@@ -37,9 +37,12 @@ import javax.swing.KeyStroke;
 import javax.swing.Timer;
 
 /**
- * Layar utama (state {@link GameScreen#MENU}) bergaya petualangan cartoon realistis.
- * Latar lorong batu, watermark kompas peta harta karun, obor, kartu kayu-batu, diorama mini
- * petualang-harta karun, serta judul emas 3D seluruhnya di-cache ke {@link BufferedImage} agar ringan.
+ * Layar utama (state {@link GameScreen#MENU}) bergaya petualangan cartoon
+ * realistis.
+ * Latar lorong batu, watermark kompas peta harta karun, obor, kartu kayu-batu,
+ * diorama mini
+ * petualang-harta karun, serta judul emas 3D seluruhnya di-cache ke
+ * {@link BufferedImage} agar ringan.
  */
 public final class MainMenuPanel extends JPanel {
     private static final Font HERO_TITLE = Theme.font(Font.BOLD, 60f);
@@ -112,7 +115,8 @@ public final class MainMenuPanel extends JPanel {
             for (MenuButton b : buttons) {
                 b.resetVisual();
             }
-            if (!timer.isRunning()) timer.start();
+            if (!timer.isRunning())
+                timer.start();
             repaint();
         } else {
             timer.stop();
@@ -126,7 +130,8 @@ public final class MainMenuPanel extends JPanel {
             getActionMap().put("menu_start_" + key, new AbstractAction() {
                 @Override
                 public void actionPerformed(ActionEvent e) {
-                    if (isShowing()) onStart.run();
+                    if (isShowing())
+                        onStart.run();
                 }
             });
         }
@@ -142,7 +147,8 @@ public final class MainMenuPanel extends JPanel {
             @Override
             public void mouseDragged(MouseEvent e) {
                 updateHover(e.getPoint());
-                if (pressedButton != null) pressedButton.pressed = pressedButton.contains(e.getPoint());
+                if (pressedButton != null)
+                    pressedButton.pressed = pressedButton.contains(e.getPoint());
             }
 
             @Override
@@ -160,7 +166,8 @@ public final class MainMenuPanel extends JPanel {
                 pressedButton = null;
                 if (b != null) {
                     b.pressed = false;
-                    if (b.contains(e.getPoint())) b.fire();
+                    if (b.contains(e.getPoint()))
+                        b.fire();
                 }
             }
 
@@ -179,14 +186,16 @@ public final class MainMenuPanel extends JPanel {
 
     private MenuButton hit(Point2D p) {
         for (MenuButton b : buttons) {
-            if (b.contains(p)) return b;
+            if (b.contains(p))
+                return b;
         }
         return null;
     }
 
     private void updateHover(Point2D p) {
         MenuButton top = hit(p);
-        for (MenuButton b : buttons) b.hovered = (b == top);
+        for (MenuButton b : buttons)
+            b.hovered = (b == top);
         setCursor(top != null ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
     }
 
@@ -197,9 +206,11 @@ public final class MainMenuPanel extends JPanel {
         time += dt;
         for (double[] m : motes) {
             m[1] -= m[3] * dt;
-            if (m[1] < -0.04) m[1] = 1.04;
+            if (m[1] < -0.04)
+                m[1] = 1.04;
         }
-        for (MenuButton b : buttons) b.update(dt);
+        for (MenuButton b : buttons)
+            b.update(dt);
         repaint();
     }
 
@@ -236,8 +247,10 @@ public final class MainMenuPanel extends JPanel {
         double freeH = 38;
         freePlayBtn.bounds.setRect(cx - freeW * 0.5, startBtn.bounds.getMaxY() + 13, freeW, freeH);
 
-        // 1. Pre-render seluruh latar petualangan + kartu tengah + diorama + judul emas 3D.
-        backdropCache = Theme.compatibleImage(gc, (int) Math.ceil(w * scale), (int) Math.ceil(h * scale), Transparency.OPAQUE);
+        // 1. Pre-render seluruh latar petualangan + kartu tengah + diorama + judul emas
+        // 3D.
+        backdropCache = Theme.compatibleImage(gc, (int) Math.ceil(w * scale), (int) Math.ceil(h * scale),
+                Transparency.OPAQUE);
         Graphics2D g = backdropCache.createGraphics();
         Theme.quality(g);
         g.scale(scale, scale);
@@ -274,7 +287,8 @@ public final class MainMenuPanel extends JPanel {
         g.setColor(new Color(255, 214, 86));
         g.fill(star);
         g.setColor(new Color(232, 216, 186));
-        g.drawString(summary, (float) (cx - pw * 0.5 + 26), (float) (progY + (pfm.getAscent() - pfm.getDescent()) * 0.5));
+        g.drawString(summary, (float) (cx - pw * 0.5 + 26),
+                (float) (progY + (pfm.getAscent() - pfm.getDescent()) * 0.5));
         g.dispose();
 
         // 2. Sprite cahaya obor hangat & partikel debu emas.
@@ -323,7 +337,8 @@ public final class MainMenuPanel extends JPanel {
         g.dispose();
     }
 
-    // ================================================================== Hero card & diorama
+    // ================================================================== Hero card
+    // & diorama
     private static void paintHeroCard(Graphics2D g, double x, double y, double w, double h) {
         double rad = 30;
         for (int i = 30; i >= 3; i -= 3) {
@@ -379,8 +394,8 @@ public final class MainMenuPanel extends JPanel {
         // 4 paku keling emas di keempat sudut bingkai kartu.
         double inset = 17;
         double[][] studs = {
-            { x + inset, y + inset }, { x + w - inset, y + inset },
-            { x + inset, y + h - inset }, { x + w - inset, y + h - inset }
+                { x + inset, y + inset }, { x + w - inset, y + inset },
+                { x + inset, y + h - inset }, { x + w - inset, y + h - inset }
         };
         for (double[] s : studs) {
             g.setColor(new Color(0, 0, 0, 140));
@@ -394,7 +409,10 @@ public final class MainMenuPanel extends JPanel {
         }
     }
 
-    /** Ilustrasi mini cerita game: petualang berjalan mengikuti jalur peta emas menuju peti harta karun. */
+    /**
+     * Ilustrasi mini cerita game: petualang berjalan mengikuti jalur peta emas
+     * menuju peti harta karun.
+     */
     private static void paintAdventureDiorama(Graphics2D g, double cx, double cy, double w, double h) {
         double x = cx - w * 0.5;
         double y = cy - h * 0.5;
@@ -426,7 +444,8 @@ public final class MainMenuPanel extends JPanel {
         g.fill(new Rectangle2D.Double(x, groundY, w, h - (groundY - y)));
 
         // Garis jalur peta putus-putus emas dari petualang ke peti.
-        g.setStroke(new BasicStroke(2.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[] { 6f, 7f }, 0f));
+        g.setStroke(
+                new BasicStroke(2.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[] { 6f, 7f }, 0f));
         g.setColor(new Color(255, 224, 118, 215));
         g.draw(new QuadCurve2D.Double(x + w * 0.31, groundY + 7, cx, groundY - 12, x + w * 0.67, groundY + 6));
         g.setClip(oldClip);
@@ -439,7 +458,8 @@ public final class MainMenuPanel extends JPanel {
         g.setColor(INK);
         g.draw(new RoundRectangle2D.Double(x - 1, y - 1, w + 2, h + 2, h + 2, h + 2));
 
-        // Karakter petualang asli (menghadap kanan) & peti harta karun tertutup berkilau.
+        // Karakter petualang asli (menghadap kanan) & peti harta karun tertutup
+        // berkilau.
         LevelTheme prevTheme = Theme.activeTheme();
         Theme.apply(LevelTheme.SURFACE);
         Player hero = new Player();
@@ -541,23 +561,28 @@ public final class MainMenuPanel extends JPanel {
         }
     }
 
-    // ================================================================== Shared adventure styling helpers
+    // ================================================================== Shared
+    // adventure styling helpers
     /**
-     * Menggambar latar petualangan terpadu (langit senja hangat, watermark kompas & jalur peta harta karun,
-     * siluet gerbang labirin jauh, dan pilar batu bertekstur di tepi kiri/kanan). Dipakai ulang di LevelSelectPanel.
+     * Menggambar latar petualangan terpadu (langit senja hangat, watermark kompas &
+     * jalur peta harta karun,
+     * siluet gerbang labirin jauh, dan pilar batu bertekstur di tepi kiri/kanan).
+     * Dipakai ulang di LevelSelectPanel.
      */
     static void paintAdventureBackdrop(Graphics2D g, int w, int h, boolean withArchGlow) {
         // Gradasi atmosfer senja hutan ke dalam gua hangat.
         g.setPaint(new LinearGradientPaint(0, 0, 0, h,
                 new float[] { 0f, 0.42f, 0.80f, 1f },
-                new Color[] { new Color(22, 34, 42), new Color(27, 25, 31), new Color(31, 19, 17), new Color(18, 10, 9) }));
+                new Color[] { new Color(22, 34, 42), new Color(27, 25, 31), new Color(31, 19, 17),
+                        new Color(18, 10, 9) }));
         g.fillRect(0, 0, w, h);
 
         // Pendaran hangat emas di tengah & bias bara tipis di dasar layar.
         g.setPaint(new RadialGradientPaint(new Point2D.Double(w * 0.5, withArchGlow ? h * 0.40 : h * 0.14),
                 (float) (Math.max(w, h) * (withArchGlow ? 0.58 : 0.65)),
                 new float[] { 0f, 0.55f, 1f },
-                new Color[] { new Color(214, 144, 58, withArchGlow ? 54 : 34), new Color(112, 62, 28, 18), new Color(0, 0, 0, 0) }));
+                new Color[] { new Color(214, 144, 58, withArchGlow ? 54 : 34), new Color(112, 62, 28, 18),
+                        new Color(0, 0, 0, 0) }));
         g.fillRect(0, 0, w, h);
 
         // Tekstur batu dinding belakang amat lembut (running-bond samar).
@@ -590,7 +615,8 @@ public final class MainMenuPanel extends JPanel {
         // Watermark kompas peta harta karun & garis jalur penjelajahan samar.
         paintCompassWatermark(g, w * 0.19, h * 0.72, 128);
         paintCompassWatermark(g, w * 0.83, h * 0.22, 94);
-        g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[] { 8f, 12f }, 0f));
+        g.setStroke(
+                new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[] { 8f, 12f }, 0f));
         g.setColor(new Color(242, 206, 132, 22));
         g.draw(new QuadCurve2D.Double(w * 0.12, h * 0.84, w * 0.48, h * 0.08, w * 0.88, h * 0.28));
 
@@ -674,13 +700,17 @@ public final class MainMenuPanel extends JPanel {
         flame.moveTo(x, y - 28);
         flame.curveTo(x + 13, y - 14, x + 10, y + 2, x, y + 2);
         flame.curveTo(x - 10, y + 2, x - 13, y - 14, x, y - 28);
-        g.setPaint(new GradientPaint(0, (float) (y - 28), new Color(255, 114, 28), 0, (float) y, new Color(255, 224, 96)));
+        g.setPaint(
+                new GradientPaint(0, (float) (y - 28), new Color(255, 114, 28), 0, (float) y, new Color(255, 224, 96)));
         g.fill(flame);
         g.setColor(new Color(255, 250, 220));
         g.fill(new Ellipse2D.Double(x - 3.8, y - 12, 7.6, 11));
     }
 
-    /** Judul tipografi petualangan bergradasi emas hangat dengan drop shadow, ekstrusi 3D perunggu, dan outline gelap. */
+    /**
+     * Judul tipografi petualangan bergradasi emas hangat dengan drop shadow,
+     * ekstrusi 3D perunggu, dan outline gelap.
+     */
     static void paintAdventureTitle(Graphics2D g, String text, Font font, double cx, double cy,
             float outlineW, float extrudeY) {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -713,7 +743,7 @@ public final class MainMenuPanel extends JPanel {
         g.setPaint(new LinearGradientPaint(0, (float) b.getMinY(), 0, (float) b.getMaxY(),
                 new float[] { 0f, 0.36f, 0.72f, 1f },
                 new Color[] { new Color(255, 250, 210), new Color(255, 218, 92),
-                    new Color(238, 146, 30), new Color(182, 88, 14) }));
+                        new Color(238, 146, 30), new Color(182, 88, 14) }));
         g.fill(glyph);
 
         // Kilap tipis pada tepi atas huruf.
@@ -738,8 +768,10 @@ public final class MainMenuPanel extends JPanel {
     }
 
     /**
-     * Tombol bergaya game petualangan (bevel 3D tebal, gradasi hangat/zamrud, kilap atas,
-     * efek hover lift/scale, dan kompresi saat diklik) dengan cache sprite ketika animasi diam.
+     * Tombol bergaya game petualangan (bevel 3D tebal, gradasi hangat/zamrud, kilap
+     * atas,
+     * efek hover lift/scale, dan kompresi saat diklik) dengan cache sprite ketika
+     * animasi diam.
      */
     static final class MenuButton {
         private static final int PAD = 14;
@@ -800,7 +832,8 @@ public final class MainMenuPanel extends JPanel {
         }
 
         void fire() {
-            if (action != null) action.run();
+            if (action != null)
+                action.run();
         }
 
         double preferredWidth(Graphics2D g) {
@@ -821,7 +854,8 @@ public final class MainMenuPanel extends JPanel {
         }
 
         void paint(Graphics2D g, double scale) {
-            if (bounds.width <= 0 || bounds.height <= 0) return;
+            if (bounds.width <= 0 || bounds.height <= 0)
+                return;
             boolean settled = (hoverAnim == 0 || hoverAnim == 1) && (pressAnim == 0 || pressAnim == 1);
             if (settled) {
                 int bw = (int) Math.ceil(bounds.width);
@@ -906,7 +940,8 @@ public final class MainMenuPanel extends JPanel {
             // Rim bevel dalam + kontur gelap tegas.
             g.setStroke(Theme.STROKE_1_25);
             g.setColor(Theme.alpha(rimCol, (int) (145 + 75 * hoverAnim)));
-            g.draw(new RoundRectangle2D.Double(x + 1.5, y + dy + 1.5, w - 3, h - 3, Math.max(2, rad - 1.5), Math.max(2, rad - 1.5)));
+            g.draw(new RoundRectangle2D.Double(x + 1.5, y + dy + 1.5, w - 3, h - 3, Math.max(2, rad - 1.5),
+                    Math.max(2, rad - 1.5)));
             g.setStroke(new BasicStroke(1.8f));
             g.setColor(INK);
             g.draw(face);
@@ -915,7 +950,8 @@ public final class MainMenuPanel extends JPanel {
             g.setFont(font);
             FontMetrics fm = g.getFontMetrics();
             double lw = fm.stringWidth(label);
-            double badgeW = shortcut != null ? Math.max(22, g.getFontMetrics(Theme.KEYCAP).stringWidth(shortcut) + 12) : 0;
+            double badgeW = shortcut != null ? Math.max(22, g.getFontMetrics(Theme.KEYCAP).stringWidth(shortcut) + 12)
+                    : 0;
             double total = lw + (shortcut != null ? 10 + badgeW : 0);
             double tx = cx - total * 0.5;
             double tcy = cy + dy;

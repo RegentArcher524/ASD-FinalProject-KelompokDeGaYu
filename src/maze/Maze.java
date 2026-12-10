@@ -5,10 +5,10 @@ import java.util.List;
 
 public final class Maze {
     private static final int[][] DIRECTIONS = {
-        {-1, 0}, // Up
-        {1, 0},  // Down
-        {0, -1}, // Left
-        {0, 1}   // Right
+            { -1, 0 }, // Up
+            { 1, 0 }, // Down
+            { 0, -1 }, // Left
+            { 0, 1 } // Right
     };
     private final List<String> rows;
     private final Cell start;
@@ -29,24 +29,38 @@ public final class Maze {
             for (int c = 0; c < width(); c++) {
                 char symbol = line.charAt(c);
                 if (symbol == 'S') {
-                    if (s != null) throw new IllegalArgumentException("Multiple starts.");
+                    if (s != null)
+                        throw new IllegalArgumentException("Multiple starts.");
                     s = new Cell(r, c);
                 }
                 if (symbol == 'E') {
-                    if (e != null) throw new IllegalArgumentException("Multiple exits.");
+                    if (e != null)
+                        throw new IllegalArgumentException("Multiple exits.");
                     e = new Cell(r, c);
                 }
             }
         }
-        if (s == null || e == null) throw new IllegalArgumentException("Require S and E.");
+        if (s == null || e == null)
+            throw new IllegalArgumentException("Require S and E.");
         start = s;
         exit = e;
     }
 
-    public int height() { return rows.size(); }
-    public int width() { return rows.get(0).length(); }
-    public Cell start() { return start; }
-    public Cell exit() { return exit; }
+    public int height() {
+        return rows.size();
+    }
+
+    public int width() {
+        return rows.get(0).length();
+    }
+
+    public Cell start() {
+        return start;
+    }
+
+    public Cell exit() {
+        return exit;
+    }
 
     public boolean open(Cell p) {
         return p.row() >= 0 && p.row() < height() && p.col() >= 0 && p.col() < width()

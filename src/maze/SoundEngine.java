@@ -19,8 +19,10 @@ import javax.sound.sampled.UnsupportedAudioFileException;
 
 /**
  * Sound-effect engine using standard javax.sound.sampled.
- * Loads custom WAV samples when available (assets/audio_nabrak_tembok.wav, assets/audio_yippie.wav)
- * and synthesizes the remaining effects procedurally without external libraries.
+ * Loads custom WAV samples when available (assets/audio_nabrak_tembok.wav,
+ * assets/audio_yippie.wav)
+ * and synthesizes the remaining effects procedurally without external
+ * libraries.
  */
 public final class SoundEngine {
     private static final float SAMPLE_RATE = 44100f;
@@ -61,26 +63,30 @@ public final class SoundEngine {
     }
 
     public void playStep() {
-        if (muted) return;
+        if (muted)
+            return;
         double jitter = ThreadLocalRandom.current().nextDouble(-18.0, 22.0);
         playAsync(() -> playToneSequence(new Tone[] {
-            new Tone(330 + jitter, 420 + jitter, 55, 0.20, Wave.SINE)
+                new Tone(330 + jitter, 420 + jitter, 55, 0.20, Wave.SINE)
         }));
     }
 
     public void playBump() {
-        if (muted) return;
+        if (muted)
+            return;
         if (bumpSample != null) {
             playAsync(() -> playSample(bumpSample, bumpClip));
             return;
         }
         playAsync(() -> playToneSequence(new Tone[] {
-            new Tone(150, 88, 95, 0.16, Wave.TRIANGLE),
-            new Tone(110, 72, 75, 0.11, Wave.TRIANGLE)
+                new Tone(150, 88, 95, 0.16, Wave.TRIANGLE),
+                new Tone(110, 72, 75, 0.11, Wave.TRIANGLE)
         }));
     }
 
-    /** Plays a loaded sample, reusing (and restarting) one cached Clip per sample. */
+    /**
+     * Plays a loaded sample, reusing (and restarting) one cached Clip per sample.
+     */
     private static void playSample(AudioSample sample, Clip[] holder) {
         try {
             if (holder[0] == null || !holder[0].isOpen()) {
@@ -136,10 +142,12 @@ public final class SoundEngine {
         } catch (URISyntaxException | SecurityException | NullPointerException ignored) {
         }
         return new Path[] {
-            Path.of("assets", fileName),
-            Path.of("src", "maze", "assets", fileName),
-            codeBaseParent != null ? codeBaseParent.resolve("assets").resolve(fileName) : null,
-            codeBaseParent != null ? codeBaseParent.resolve("src").resolve("maze").resolve("assets").resolve(fileName) : null
+                Path.of("assets", fileName),
+                Path.of("src", "maze", "assets", fileName),
+                codeBaseParent != null ? codeBaseParent.resolve("assets").resolve(fileName) : null,
+                codeBaseParent != null
+                        ? codeBaseParent.resolve("src").resolve("maze").resolve("assets").resolve(fileName)
+                        : null
         };
     }
 
@@ -165,56 +173,62 @@ public final class SoundEngine {
     }
 
     public void playHint() {
-        if (muted) return;
+        if (muted)
+            return;
         playAsync(() -> playToneSequence(new Tone[] {
-            new Tone(659.25, 659.25, 80, 0.20, Wave.SINE),
-            new Tone(987.77, 1046.50, 150, 0.22, Wave.SINE)
+                new Tone(659.25, 659.25, 80, 0.20, Wave.SINE),
+                new Tone(987.77, 1046.50, 150, 0.22, Wave.SINE)
         }));
     }
 
     public void playNoRoute() {
-        if (muted) return;
+        if (muted)
+            return;
         playAsync(() -> playToneSequence(new Tone[] {
-            new Tone(311.13, 293.66, 120, 0.22, Wave.TRIANGLE),
-            new Tone(233.08, 207.65, 180, 0.22, Wave.TRIANGLE)
+                new Tone(311.13, 293.66, 120, 0.22, Wave.TRIANGLE),
+                new Tone(233.08, 207.65, 180, 0.22, Wave.TRIANGLE)
         }));
     }
 
     public void playRestart() {
-        if (muted) return;
+        if (muted)
+            return;
         playAsync(() -> playToneSequence(new Tone[] {
-            new Tone(392.00, 523.25, 70, 0.18, Wave.SINE),
-            new Tone(523.25, 659.25, 90, 0.16, Wave.SINE)
+                new Tone(392.00, 523.25, 70, 0.18, Wave.SINE),
+                new Tone(523.25, 659.25, 90, 0.16, Wave.SINE)
         }));
     }
 
     public void playNewMaze() {
-        if (muted) return;
+        if (muted)
+            return;
         playAsync(() -> playToneSequence(new Tone[] {
-            new Tone(330.00, 440.00, 65, 0.18, Wave.SINE),
-            new Tone(440.00, 587.33, 65, 0.18, Wave.SINE),
-            new Tone(587.33, 783.99, 110, 0.20, Wave.SINE)
+                new Tone(330.00, 440.00, 65, 0.18, Wave.SINE),
+                new Tone(440.00, 587.33, 65, 0.18, Wave.SINE),
+                new Tone(587.33, 783.99, 110, 0.20, Wave.SINE)
         }));
     }
 
     public void playVictory() {
-        if (muted) return;
+        if (muted)
+            return;
         if (victorySample != null) {
             playAsync(() -> playSample(victorySample, victoryClip));
             return;
         }
         playAsync(() -> playToneSequence(new Tone[] {
-            new Tone(523.25, 523.25, 100, 0.24, Wave.SINE),
-            new Tone(659.25, 659.25, 100, 0.24, Wave.SINE),
-            new Tone(783.99, 783.99, 110, 0.24, Wave.SINE),
-            new Tone(1046.50, 1046.50, 320, 0.28, Wave.CHIME)
+                new Tone(523.25, 523.25, 100, 0.24, Wave.SINE),
+                new Tone(659.25, 659.25, 100, 0.24, Wave.SINE),
+                new Tone(783.99, 783.99, 110, 0.24, Wave.SINE),
+                new Tone(1046.50, 1046.50, 320, 0.28, Wave.CHIME)
         }));
     }
 
     public void playUiClick() {
-        if (muted) return;
+        if (muted)
+            return;
         playAsync(() -> playToneSequence(new Tone[] {
-            new Tone(580, 700, 38, 0.14, Wave.SINE)
+                new Tone(580, 700, 38, 0.14, Wave.SINE)
         }));
     }
 
@@ -233,7 +247,8 @@ public final class SoundEngine {
             }
             line.drain();
         } catch (Exception ignored) {
-            // Silently ignore if audio output is unavailable (e.g., headless CI or no sound card).
+            // Silently ignore if audio output is unavailable (e.g., headless CI or no sound
+            // card).
         }
     }
 
@@ -268,9 +283,13 @@ public final class SoundEngine {
         return data;
     }
 
-    private enum Wave { SINE, TRIANGLE, CHIME }
+    private enum Wave {
+        SINE, TRIANGLE, CHIME
+    }
 
-    private record Tone(double startFreq, double endFreq, int durationMs, double volume, Wave wave) {}
+    private record Tone(double startFreq, double endFreq, int durationMs, double volume, Wave wave) {
+    }
 
-    private record AudioSample(AudioFormat format, byte[] pcm) {}
+    private record AudioSample(AudioFormat format, byte[] pcm) {
+    }
 }

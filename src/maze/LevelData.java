@@ -1,7 +1,8 @@
 package maze;
 
 /**
- * Representasi satu level maze secara modular: nomor urut, nama, tema zona, dan layout grid.
+ * Representasi satu level maze secara modular: nomor urut, nama, tema zona, dan
+ * layout grid.
  */
 public record LevelData(int number, String name, LevelTheme theme, String... layout) {
     public int width() {

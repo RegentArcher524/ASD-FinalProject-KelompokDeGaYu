@@ -12,9 +12,14 @@ public final class GameState {
     private Cell player;
     private int moves;
 
-    /** Current trail from the start to the player (a stack: last element = player). */
+    /**
+     * Current trail from the start to the player (a stack: last element = player).
+     */
     private final List<Cell> history = new ArrayList<>();
-    /** Every cell ever stepped on since the last reset, including abandoned branches. */
+    /**
+     * Every cell ever stepped on since the last reset, including abandoned
+     * branches.
+     */
     private final Set<Cell> visited = new LinkedHashSet<>();
 
     public GameState(Maze maze, PathFinder finder) {
@@ -71,7 +76,9 @@ public final class GameState {
         return false;
     }
 
-    /** Steps back to the previous cell on the trail. Return true only when applied. */
+    /**
+     * Steps back to the previous cell on the trail. Return true only when applied.
+     */
     public boolean backtrack() {
         if (won() || history.size() < 2) {
             return false;
@@ -108,9 +115,12 @@ public final class GameState {
             return null;
         }
         Cell next = r.get(1);
-        if (next.row() < player.row()) return "atas";
-        if (next.row() > player.row()) return "bawah";
-        if (next.col() < player.col()) return "kiri";
+        if (next.row() < player.row())
+            return "atas";
+        if (next.row() > player.row())
+            return "bawah";
+        if (next.col() < player.col())
+            return "kiri";
         return "kanan";
     }
 }

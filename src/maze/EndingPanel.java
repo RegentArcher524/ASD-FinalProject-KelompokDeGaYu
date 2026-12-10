@@ -38,59 +38,74 @@ import javax.swing.KeyStroke;
 import javax.swing.Timer;
 
 /**
- * Layar Ending berupa animasi cutscene prosedural (~6,4 detik) di ruang akhir zona lava
- * yang bertransisi halus menuju ucapan selamat dan End Credits (state {@link GameScreen#ENDING}).
+ * Layar Ending berupa animasi cutscene prosedural (~6,4 detik) di ruang akhir
+ * zona lava
+ * yang bertransisi halus menuju ucapan selamat dan End Credits (state
+ * {@link GameScreen#ENDING}).
  *
- * Seluruh latar ruang lava, sprite berjalan/selebrasi petualang, peti tertutup/terbuka,
- * pancaran sinar emas, koin, kilau, judul emas 3D, dan mask fade di-cache sekali ke
- * {@link BufferedImage}; partikel memakai array pool tetap agar animasi ringan tanpa lag.
+ * Seluruh latar ruang lava, sprite berjalan/selebrasi petualang, peti
+ * tertutup/terbuka,
+ * pancaran sinar emas, koin, kilau, judul emas 3D, dan mask fade di-cache
+ * sekali ke
+ * {@link BufferedImage}; partikel memakai array pool tetap agar animasi ringan
+ * tanpa lag.
  */
 public final class EndingPanel extends JPanel {
 
     // =========================================================================
     // EDIT TEKS SUBTITEL CUTSCENE & END CREDITS DI SINI
     // =========================================================================
-    private static final String CAPTION_SCENE_1 =
-            "Setelah melewati empat zona berbahaya, peti harta karun akhirnya terlihat di depan mata...";
-    private static final String CAPTION_SCENE_2 =
-            "Peti kuno terbuka! Cahaya emas dan permata empat zona memancar terang!";
+    private static final String CAPTION_SCENE_1 = "Setelah melewati empat zona berbahaya, peti harta karun akhirnya terlihat di depan mata...";
+    private static final String CAPTION_SCENE_2 = "Peti kuno terbuka! Cahaya emas dan permata empat zona memancar terang!";
 
     private static final CreditLine[] CREDITS = {
-        heading("MAZE ESCAPE"),
-        line("Final Project · ES234317 Algorithm and Data Structures"),
-        spacer(),
-        heading("TIM PENGEMBANG"),
-        line("Kelompok DeGaYu"),
-        line("Anggota 1 — Pemodelan Peta, Graph & BFS"),
-        line("Anggota 2 — Gameplay, State & Sistem Level"),
-        line("Anggota 3 — UI/UX, Tema Visual & Audio"),
-        spacer(),
-        heading("ZONA PETUALANGAN"),
-        line("Zona 1 · Permukaan / Tanah (Level 1–2)"),
-        line("Zona 2 · Gua Bawah Tanah (Level 3–4)"),
-        line("Zona 3 · Kota Bawah Tanah (Level 5–6)"),
-        line("Zona 4 · Zona Lava (Level 7–8)"),
-        spacer(),
-        heading("TEKNOLOGI & ALGORITMA"),
-        line("Java 17 · Swing · Java2D Procedural Rendering"),
-        line("Breadth-First Search (BFS) Shortest-Route Hint"),
-        spacer(),
-        heading("UCAPAN TERIMA KASIH"),
-        line("Dosen Pengampu & Asisten Laboratorium ES234317"),
-        line("Teman-teman yang membantu uji coba & playtesting"),
-        line("Terima kasih sudah menaklukkan seluruh labirin!")
+            heading("MAZE ESCAPE"),
+            line("Final Project · ES234317 Algorithm and Data Structures"),
+            spacer(),
+            heading("TIM PENGEMBANG"),
+            line("Kelompok DeGaYu"),
+            line("Anggota 1 — Pemodelan Peta, Graph & BFS"),
+            line("Anggota 2 — Gameplay, State & Sistem Level"),
+            line("Anggota 3 — UI/UX, Tema Visual & Audio"),
+            spacer(),
+            heading("ZONA PETUALANGAN"),
+            line("Zona 1 · Permukaan / Tanah (Level 1–2)"),
+            line("Zona 2 · Gua Bawah Tanah (Level 3–4)"),
+            line("Zona 3 · Kota Bawah Tanah (Level 5–6)"),
+            line("Zona 4 · Zona Lava (Level 7–8)"),
+            spacer(),
+            heading("TEKNOLOGI & ALGORITMA"),
+            line("Java 17 · Swing · Java2D Procedural Rendering"),
+            line("Breadth-First Search (BFS) Shortest-Route Hint"),
+            spacer(),
+            heading("UCAPAN TERIMA KASIH"),
+            line("Dosen Pengampu & Asisten Laboratorium ES234317"),
+            line("Teman-teman yang membantu uji coba & playtesting"),
+            line("Terima kasih sudah menaklukkan seluruh labirin!")
     };
 
-    private record CreditLine(int kind, String text) {}
+    private record CreditLine(int kind, String text) {
+    }
+
     private static final int KIND_HEADING = 0;
     private static final int KIND_LINE = 1;
     private static final int KIND_SPACER = 2;
 
-    private static CreditLine heading(String text) { return new CreditLine(KIND_HEADING, text); }
-    private static CreditLine line(String text) { return new CreditLine(KIND_LINE, text); }
-    private static CreditLine spacer() { return new CreditLine(KIND_SPACER, ""); }
+    private static CreditLine heading(String text) {
+        return new CreditLine(KIND_HEADING, text);
+    }
 
-    private enum Phase { CUTSCENE, CREDITS_SCROLL, DONE }
+    private static CreditLine line(String text) {
+        return new CreditLine(KIND_LINE, text);
+    }
+
+    private static CreditLine spacer() {
+        return new CreditLine(KIND_SPACER, "");
+    }
+
+    private enum Phase {
+        CUTSCENE, CREDITS_SCROLL, DONE
+    }
 
     // Penanda waktu cutscene (detik).
     private static final double T_WALK_START = 0.15;
@@ -119,9 +134,9 @@ public final class EndingPanel extends JPanel {
     private static final int MAX_COINS = 28;
     private static final int MAX_SPARKS = 20;
     private static final int MAX_DUST = 16;
-    private final double[][] coins = new double[MAX_COINS][7];  // {x, y, vx, vy, size, age, life}
+    private final double[][] coins = new double[MAX_COINS][7]; // {x, y, vx, vy, size, age, life}
     private final double[][] sparks = new double[MAX_SPARKS][6]; // {x, y, vx, vy, age, life}
-    private final double[][] dusts = new double[MAX_DUST][5];   // {x, y, vx, age, life}
+    private final double[][] dusts = new double[MAX_DUST][5]; // {x, y, vx, age, life}
     private int dustCursor;
 
     // Tipografi & warna konstan.
@@ -181,7 +196,8 @@ public final class EndingPanel extends JPanel {
     private String eyebrowText = "PETUALANGAN TAMAT";
     private String summaryText = "";
 
-    // Buffer cache statis (dibangun ulang hanya saat ukuran jendela atau scale berubah).
+    // Buffer cache statis (dibangun ulang hanya saat ukuran jendela atau scale
+    // berubah).
     private BufferedImage chamberCache;
     private BufferedImage creditsBoxCache;
     private BufferedImage topFadeMask, botFadeMask;
@@ -238,7 +254,10 @@ public final class EndingPanel extends JPanel {
         totalCreditsHeight = h;
     }
 
-    /** Memulai cutscene penutup dari Adegan 1 untuk level terakhir beserta ringkasan skor. */
+    /**
+     * Memulai cutscene penutup dari Adegan 1 untuk level terakhir beserta ringkasan
+     * skor.
+     */
     public void showEnding(LevelData level, int moves, int optimalMoves, int hintsUsed, int stars) {
         eyebrowText = "PETUALANGAN TAMAT · LEVEL " + level.number() + " SELESAI";
         String opt = optimalMoves >= 0 ? String.valueOf(optimalMoves) : "–";
@@ -254,8 +273,10 @@ public final class EndingPanel extends JPanel {
         clearParticles();
         pressedButton = null;
         skipBtn.resetVisual();
-        for (MainMenuPanel.MenuButton b : doneButtons) b.resetVisual();
-        if (!timer.isRunning()) timer.start();
+        for (MainMenuPanel.MenuButton b : doneButtons)
+            b.resetVisual();
+        if (!timer.isRunning())
+            timer.start();
         repaint();
     }
 
@@ -266,7 +287,8 @@ public final class EndingPanel extends JPanel {
             setCursor(Cursor.getDefaultCursor());
         } else {
             lastNanos = 0;
-            if (!timer.isRunning()) timer.start();
+            if (!timer.isRunning())
+                timer.start();
             repaint();
         }
     }
@@ -279,15 +301,19 @@ public final class EndingPanel extends JPanel {
         }
         pressedButton = null;
         skipBtn.resetVisual();
-        for (MainMenuPanel.MenuButton b : doneButtons) b.resetVisual();
+        for (MainMenuPanel.MenuButton b : doneButtons)
+            b.resetVisual();
         setCursor(Cursor.getDefaultCursor());
         repaint();
     }
 
     private void clearParticles() {
-        for (double[] c : coins) c[6] = 0;
-        for (double[] s : sparks) s[5] = 0;
-        for (double[] d : dusts) d[4] = 0;
+        for (double[] c : coins)
+            c[6] = 0;
+        for (double[] s : sparks)
+            s[5] = 0;
+        for (double[] d : dusts)
+            d[4] = 0;
     }
 
     private void spawnTreasureBurst() {
@@ -334,7 +360,8 @@ public final class EndingPanel extends JPanel {
             getActionMap().put("ending_" + k, new AbstractAction() {
                 @Override
                 public void actionPerformed(ActionEvent e) {
-                    if (!isShowing()) return;
+                    if (!isShowing())
+                        return;
                     if (phase != Phase.DONE) {
                         skipToEnd();
                     } else if ("ESCAPE".equals(k)) {
@@ -359,7 +386,8 @@ public final class EndingPanel extends JPanel {
             @Override
             public void mouseDragged(MouseEvent e) {
                 updateHover(e.getPoint());
-                if (pressedButton != null) pressedButton.pressed = pressedButton.contains(e.getPoint());
+                if (pressedButton != null)
+                    pressedButton.pressed = pressedButton.contains(e.getPoint());
             }
 
             @Override
@@ -377,7 +405,8 @@ public final class EndingPanel extends JPanel {
                 pressedButton = null;
                 if (b != null) {
                     b.pressed = false;
-                    if (b.contains(e.getPoint())) b.fire();
+                    if (b.contains(e.getPoint()))
+                        b.fire();
                 }
             }
 
@@ -398,14 +427,16 @@ public final class EndingPanel extends JPanel {
 
     private MainMenuPanel.MenuButton hit(Point2D p) {
         for (MainMenuPanel.MenuButton b : activeButtons()) {
-            if (b.contains(p)) return b;
+            if (b.contains(p))
+                return b;
         }
         return null;
     }
 
     private void updateHover(Point2D p) {
         MainMenuPanel.MenuButton top = hit(p);
-        for (MainMenuPanel.MenuButton b : activeButtons()) b.hovered = (b == top);
+        for (MainMenuPanel.MenuButton b : activeButtons())
+            b.hovered = (b == top);
         setCursor(top != null ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
     }
 
@@ -463,14 +494,16 @@ public final class EndingPanel extends JPanel {
             }
         }
 
-        for (MainMenuPanel.MenuButton b : activeButtons()) b.update(dt);
+        for (MainMenuPanel.MenuButton b : activeButtons())
+            b.update(dt);
         repaint();
     }
 
     private void updateParticles(double dt) {
         double floorBounce = groundY - 8;
         for (double[] c : coins) {
-            if (c[6] <= 0) continue;
+            if (c[6] <= 0)
+                continue;
             c[5] += dt;
             if (c[5] >= c[6]) {
                 c[6] = 0;
@@ -486,7 +519,8 @@ public final class EndingPanel extends JPanel {
             }
         }
         for (double[] s : sparks) {
-            if (s[5] <= 0) continue;
+            if (s[5] <= 0)
+                continue;
             s[4] += dt;
             if (s[4] >= s[5]) {
                 s[5] = 0;
@@ -497,7 +531,8 @@ public final class EndingPanel extends JPanel {
             s[2] *= 0.96;
         }
         for (double[] d : dusts) {
-            if (d[4] <= 0) continue;
+            if (d[4] <= 0)
+                continue;
             d[3] += dt;
             if (d[3] >= d[4]) {
                 d[4] = 0;
@@ -508,10 +543,12 @@ public final class EndingPanel extends JPanel {
         }
     }
 
-    // ================================================================== Pre-rendered caches
+    // ==================================================================
+    // Pre-rendered caches
     private void ensureCaches(GraphicsConfiguration gc, int w, int h, double scale) {
         int sk = (int) Math.round(scale * 100);
-        if (chamberCache != null && w == cacheW && h == cacheH && sk == cacheScaleKey) return;
+        if (chamberCache != null && w == cacheW && h == cacheH && sk == cacheScaleKey)
+            return;
         cacheW = w;
         cacheH = h;
         cacheScaleKey = sk;
@@ -530,10 +567,12 @@ public final class EndingPanel extends JPanel {
         double boxTop = 192;
         double boxBot = h - 102;
         creditsBox.setRect((w - boxW) * 0.5, boxTop, boxW, Math.max(240, boxBot - boxTop));
-        if (scrollOffset == -1) scrollOffset = creditsBox.height + 16;
+        if (scrollOffset == -1)
+            scrollOffset = creditsBox.height + 16;
 
         // 1. Ruang inti zona lava statis.
-        chamberCache = Theme.compatibleImage(gc, (int) Math.ceil(w * scale), (int) Math.ceil(h * scale), Transparency.OPAQUE);
+        chamberCache = Theme.compatibleImage(gc, (int) Math.ceil(w * scale), (int) Math.ceil(h * scale),
+                Transparency.OPAQUE);
         Graphics2D cg = chamberCache.createGraphics();
         Theme.quality(cg);
         cg.scale(scale, scale);
@@ -543,7 +582,8 @@ public final class EndingPanel extends JPanel {
         // 2. Bingkai semi-transparan untuk End Credits.
         int bw = (int) Math.ceil(creditsBox.width);
         int bh = (int) Math.ceil(creditsBox.height);
-        creditsBoxCache = Theme.compatibleImage(gc, (int) Math.ceil(bw * scale), (int) Math.ceil(bh * scale), Transparency.TRANSLUCENT);
+        creditsBoxCache = Theme.compatibleImage(gc, (int) Math.ceil(bw * scale), (int) Math.ceil(bh * scale),
+                Transparency.TRANSLUCENT);
         Graphics2D bg = creditsBoxCache.createGraphics();
         Theme.quality(bg);
         bg.scale(scale, scale);
@@ -578,7 +618,8 @@ public final class EndingPanel extends JPanel {
         bf.dispose();
 
         // 4. Judul emas 3D "Selamat!".
-        titleSprite = Theme.compatibleImage(gc, (int) Math.ceil(TITLE_W * scale), (int) Math.ceil(TITLE_H * scale), Transparency.TRANSLUCENT);
+        titleSprite = Theme.compatibleImage(gc, (int) Math.ceil(TITLE_W * scale), (int) Math.ceil(TITLE_H * scale),
+                Transparency.TRANSLUCENT);
         Graphics2D tg = titleSprite.createGraphics();
         Theme.quality(tg);
         tg.scale(scale, scale);
@@ -602,7 +643,8 @@ public final class EndingPanel extends JPanel {
         dustSprite = MainMenuPanel.buildRadialGlow(gc, DUST_SIZE, scale,
                 new Color(224, 198, 174, 155), new Color(168, 134, 108, 42));
 
-        // 6. Sprite karakter petualang berjalan ke kanan (3 frame) & pose selebrasi mengangkat permata.
+        // 6. Sprite karakter petualang berjalan ke kanan (3 frame) & pose selebrasi
+        // mengangkat permata.
         buildHeroSprites(gc, scale);
     }
 
@@ -611,7 +653,8 @@ public final class EndingPanel extends JPanel {
         // Langit-langit gua vulkanik gelap dengan pendaran merah-oranye di tengah.
         g.setPaint(new LinearGradientPaint(0, 0, 0, h,
                 new float[] { 0f, 0.48f, 0.72f, 1f },
-                new Color[] { new Color(18, 7, 7), new Color(46, 16, 12), new Color(92, 28, 14), new Color(28, 10, 8) }));
+                new Color[] { new Color(18, 7, 7), new Color(46, 16, 12), new Color(92, 28, 14),
+                        new Color(28, 10, 8) }));
         g.fillRect(0, 0, w, h);
 
         g.setPaint(new RadialGradientPaint(new Point2D.Double(pedX, groundY - 95), (float) (w * 0.46),
@@ -637,10 +680,12 @@ public final class EndingPanel extends JPanel {
         double archH = groundY - 102;
         double archX = cx - archW * 0.5;
         double archY = groundY - archH;
-        RoundRectangle2D.Double arch = new RoundRectangle2D.Double(archX, archY, archW, archH + 90, archW * 0.5, archW * 0.5);
+        RoundRectangle2D.Double arch = new RoundRectangle2D.Double(archX, archY, archW, archH + 90, archW * 0.5,
+                archW * 0.5);
         g.setPaint(new LinearGradientPaint(0, (float) archY, 0, (float) groundY,
                 new float[] { 0f, 0.52f, 0.85f, 1f },
-                new Color[] { new Color(24, 9, 9), new Color(68, 22, 13), new Color(148, 48, 16), new Color(218, 92, 24) }));
+                new Color[] { new Color(24, 9, 9), new Color(68, 22, 13), new Color(148, 48, 16),
+                        new Color(218, 92, 24) }));
         g.fill(arch);
 
         // Siluet tebing vulkanik & pendaran kabut hangat di kedalaman gerbang.
@@ -697,7 +742,8 @@ public final class EndingPanel extends JPanel {
             g.setPaint(new RadialGradientPaint(new Point2D.Double(fx, groundY * 0.55), 54f,
                     new float[] { 0f, 1f }, new Color[] { new Color(255, 108, 28, 72), new Color(255, 108, 28, 0) }));
             g.fill(new Rectangle2D.Double(fx - 54, 0, 108, groundY));
-            g.setPaint(new GradientPaint(0, 0, new Color(255, 92, 22, 165), 0, (float) groundY, new Color(255, 212, 86, 225)));
+            g.setPaint(new GradientPaint(0, 0, new Color(255, 92, 22, 165), 0, (float) groundY,
+                    new Color(255, 212, 86, 225)));
             g.fill(new Rectangle2D.Double(fx - 15, 0, 30, groundY));
             g.setColor(new Color(255, 168, 52, 135));
             g.fill(new Rectangle2D.Double(fx - 9, 0, 18, groundY));
@@ -705,7 +751,8 @@ public final class EndingPanel extends JPanel {
             g.fill(new Rectangle2D.Double(fx - 4, 0, 8, groundY));
             g.setPaint(new RadialGradientPaint(new Point2D.Double(fx, groundY), 48f,
                     new float[] { 0f, 0.55f, 1f },
-                    new Color[] { new Color(255, 232, 140, 195), new Color(255, 126, 36, 95), new Color(255, 92, 20, 0) }));
+                    new Color[] { new Color(255, 232, 140, 195), new Color(255, 126, 36, 95),
+                            new Color(255, 92, 20, 0) }));
             g.fill(new Ellipse2D.Double(fx - 48, groundY - 34, 96, 60));
         }
 
@@ -718,7 +765,8 @@ public final class EndingPanel extends JPanel {
         paintObsidianColumn(g, 0, h, colW, true);
         paintObsidianColumn(g, w - colW, h, colW, false);
 
-        // Stalaktit bergerigi berlapis yang tetap terlihat jelas di bawah bar letterbox.
+        // Stalaktit bergerigi berlapis yang tetap terlihat jelas di bawah bar
+        // letterbox.
         paintStalactites(g, w, 18, 92, 146, 0.72, new Color(34, 14, 14, 210), false);
         paintStalactites(g, w, 14, 80, 132, 0.68, new Color(16, 7, 8, 244), true);
 
@@ -727,7 +775,8 @@ public final class EndingPanel extends JPanel {
         double lavaH = Math.max(40, h - lavaTop);
         g.setPaint(new LinearGradientPaint(0, (float) lavaTop, 0, h,
                 new float[] { 0f, 0.35f, 0.78f, 1f },
-                new Color[] { new Color(255, 152, 36), new Color(242, 88, 20), new Color(168, 38, 12), new Color(96, 18, 8) }));
+                new Color[] { new Color(255, 152, 36), new Color(242, 88, 20), new Color(168, 38, 12),
+                        new Color(96, 18, 8) }));
         g.fill(new Rectangle2D.Double(0, lavaTop, w, lavaH));
         for (int i = 0; i < 6; i++) {
             double ry = lavaTop + 16 + i * (lavaH * 0.14);
@@ -748,9 +797,11 @@ public final class EndingPanel extends JPanel {
         }
 
         // Lantai jembatan batu basal berbevel tempat karakter berjalan.
-        g.setPaint(new GradientPaint(0, (float) groundY, new Color(76, 54, 58), 0, (float) (groundY + 54), new Color(32, 19, 21)));
+        g.setPaint(new GradientPaint(0, (float) groundY, new Color(76, 54, 58), 0, (float) (groundY + 54),
+                new Color(32, 19, 21)));
         g.fill(new Rectangle2D.Double(0, groundY, w, 54));
-        g.setPaint(new GradientPaint(0, (float) groundY, new Color(102, 72, 74), 0, (float) (groundY + 12), new Color(64, 44, 48)));
+        g.setPaint(new GradientPaint(0, (float) groundY, new Color(102, 72, 74), 0, (float) (groundY + 12),
+                new Color(64, 44, 48)));
         g.fill(new Rectangle2D.Double(0, groundY, w, 12));
         for (int x = 0, idx = 0; x < w; x += 64, idx++) {
             if (idx % 2 == 0) {
@@ -770,10 +821,12 @@ public final class EndingPanel extends JPanel {
         g.setStroke(Theme.STROKE_2);
         g.setColor(INK);
         g.draw(new Line2D.Double(0, groundY + 53, w, groundY + 53));
-        g.setPaint(new GradientPaint(0, (float) (groundY + 54), new Color(24, 10, 10, 190), 0, (float) (groundY + 80), new Color(24, 10, 10, 0)));
+        g.setPaint(new GradientPaint(0, (float) (groundY + 54), new Color(24, 10, 10, 190), 0, (float) (groundY + 80),
+                new Color(24, 10, 10, 0)));
         g.fill(new Rectangle2D.Double(0, groundY + 54, w, 26));
 
-        // Bayangan lembut & altar bertingkat obsidian berlapis emas untuk peti harta karun.
+        // Bayangan lembut & altar bertingkat obsidian berlapis emas untuk peti harta
+        // karun.
         g.setColor(new Color(0, 0, 0, 125));
         g.fill(new Ellipse2D.Double(pedX - 110, groundY - 5, 220, 18));
         paintPedestalStep(g, pedX, groundY - 22, 196, 26);
@@ -895,7 +948,8 @@ public final class EndingPanel extends JPanel {
         int rays = 12;
         g.setPaint(new RadialGradientPaint(new Point2D.Double(c, c), (float) c,
                 new float[] { 0f, 0.55f, 1f },
-                new Color[] { new Color(255, 244, 176, 120), new Color(255, 198, 66, 44), new Color(255, 168, 38, 0) }));
+                new Color[] { new Color(255, 244, 176, 120), new Color(255, 198, 66, 44),
+                        new Color(255, 168, 38, 0) }));
         for (int i = 0; i < rays; i++) {
             double a = i * (Math.PI * 2 / rays);
             Path2D.Double ray = new Path2D.Double();
@@ -907,7 +961,8 @@ public final class EndingPanel extends JPanel {
         }
         g.setPaint(new RadialGradientPaint(new Point2D.Double(c, c), (float) (c * 0.62),
                 new float[] { 0f, 0.45f, 1f },
-                new Color[] { new Color(255, 248, 200, 190), new Color(255, 202, 72, 86), new Color(255, 146, 28, 0) }));
+                new Color[] { new Color(255, 248, 200, 190), new Color(255, 202, 72, 86),
+                        new Color(255, 146, 28, 0) }));
         g.fill(new Ellipse2D.Double(c * 0.38, c * 0.38, c * 1.24, c * 1.24));
         g.dispose();
         return img;
@@ -966,7 +1021,8 @@ public final class EndingPanel extends JPanel {
         }
         Theme.apply(prev);
 
-        // Pose selebrasi petualang: kedua tangan terangkat tinggi membawa permata emas berkilau.
+        // Pose selebrasi petualang: kedua tangan terangkat tinggi membawa permata emas
+        // berkilau.
         celebrateSprite = Theme.compatibleImage(gc, (int) Math.ceil(CELEB_W * scale),
                 (int) Math.ceil(CELEB_H * scale), Transparency.TRANSLUCENT);
         Graphics2D g = celebrateSprite.createGraphics();
@@ -982,7 +1038,8 @@ public final class EndingPanel extends JPanel {
         Color accent = LevelTheme.LAVA_ZONE.accent;
         Color accentDeep = LevelTheme.LAVA_ZONE.accentDeep;
 
-        // Ujung syal berkibar ceria di kanan-kiri punggung agar serasi dengan sprite jalan.
+        // Ujung syal berkibar ceria di kanan-kiri punggung agar serasi dengan sprite
+        // jalan.
         for (int side : new int[] { -1, 1 }) {
             Path2D.Double tail = new Path2D.Double();
             tail.moveTo(cx + side * s * 0.14, cy + s * 0.01);
@@ -1001,14 +1058,16 @@ public final class EndingPanel extends JPanel {
         for (int side : new int[] { -1, 1 }) {
             RoundRectangle2D.Double boot = new RoundRectangle2D.Double(cx + side * s * 0.095 - s * 0.072,
                     cy + s * 0.23, s * 0.144, s * 0.115, s * 0.09, s * 0.09);
-            g.setPaint(new GradientPaint(0, (float) boot.y, new Color(92, 58, 36), 0, (float) boot.getMaxY(), new Color(48, 28, 16)));
+            g.setPaint(new GradientPaint(0, (float) boot.y, new Color(92, 58, 36), 0, (float) boot.getMaxY(),
+                    new Color(48, 28, 16)));
             g.fill(boot);
             g.setStroke(outline);
             g.setColor(INK);
             g.draw(boot);
         }
 
-        // Lengan kiri & kanan melengkung lebar melewati tepi topi, mengangkat permata di atas kepala.
+        // Lengan kiri & kanan melengkung lebar melewati tepi topi, mengangkat permata
+        // di atas kepala.
         for (int side : new int[] { -1, 1 }) {
             QuadCurve2D.Double arm = new QuadCurve2D.Double(
                     cx + side * s * 0.17, cy + s * 0.04,
@@ -1023,11 +1082,14 @@ public final class EndingPanel extends JPanel {
         }
 
         // Jaket krem + sabuk emas.
-        RoundRectangle2D.Double torso = new RoundRectangle2D.Double(cx - s * 0.19, cy + s * 0.01, s * 0.38, s * 0.28, s * 0.18, s * 0.16);
-        g.setPaint(new GradientPaint(0, (float) torso.y, new Color(244, 233, 212), 0, (float) torso.getMaxY(), new Color(196, 176, 146)));
+        RoundRectangle2D.Double torso = new RoundRectangle2D.Double(cx - s * 0.19, cy + s * 0.01, s * 0.38, s * 0.28,
+                s * 0.18, s * 0.16);
+        g.setPaint(new GradientPaint(0, (float) torso.y, new Color(244, 233, 212), 0, (float) torso.getMaxY(),
+                new Color(196, 176, 146)));
         g.fill(torso);
         g.setColor(new Color(92, 56, 32));
-        g.fill(new RoundRectangle2D.Double(torso.x + 1, torso.y + torso.height * 0.62, torso.width - 2, s * 0.068, 4, 4));
+        g.fill(new RoundRectangle2D.Double(torso.x + 1, torso.y + torso.height * 0.62, torso.width - 2, s * 0.068, 4,
+                4));
         g.setColor(GOLD);
         g.fill(new RoundRectangle2D.Double(cx - s * 0.045, torso.y + torso.height * 0.59, s * 0.09, s * 0.084, 2, 2));
         g.setStroke(outline);
@@ -1035,8 +1097,10 @@ public final class EndingPanel extends JPanel {
         g.draw(torso);
 
         // Syal aksen zona.
-        RoundRectangle2D.Double collar = new RoundRectangle2D.Double(cx - s * 0.20, cy - s * 0.035, s * 0.40, s * 0.115, s * 0.11, s * 0.11);
-        g.setPaint(new GradientPaint(0, (float) collar.y, Theme.mix(accent, Color.WHITE, 0.22), 0, (float) collar.getMaxY(), accentDeep));
+        RoundRectangle2D.Double collar = new RoundRectangle2D.Double(cx - s * 0.20, cy - s * 0.035, s * 0.40, s * 0.115,
+                s * 0.11, s * 0.11);
+        g.setPaint(new GradientPaint(0, (float) collar.y, Theme.mix(accent, Color.WHITE, 0.22), 0,
+                (float) collar.getMaxY(), accentDeep));
         g.fill(collar);
         g.draw(collar);
 
@@ -1051,11 +1115,15 @@ public final class EndingPanel extends JPanel {
         g.setColor(new Color(238, 128, 114, 145));
         g.fill(new Ellipse2D.Double(cx - headR * 0.62, headY + headR * 0.24, headR * 0.34, headR * 0.20));
         g.fill(new Ellipse2D.Double(cx + headR * 0.28, headY + headR * 0.24, headR * 0.34, headR * 0.20));
-        g.setStroke(new BasicStroke(Math.max(1.8f, (float) (s * 0.025)), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setStroke(
+                new BasicStroke(Math.max(1.8f, (float) (s * 0.025)), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.setColor(new Color(34, 20, 16));
-        g.draw(new Arc2D.Double(cx - headR * 0.56, headY + headR * 0.02, headR * 0.34, headR * 0.24, 15, 150, Arc2D.OPEN));
-        g.draw(new Arc2D.Double(cx + headR * 0.22, headY + headR * 0.02, headR * 0.34, headR * 0.24, 15, 150, Arc2D.OPEN));
-        g.draw(new Arc2D.Double(cx - headR * 0.24, headY + headR * 0.22, headR * 0.48, headR * 0.34, 195, 150, Arc2D.OPEN));
+        g.draw(new Arc2D.Double(cx - headR * 0.56, headY + headR * 0.02, headR * 0.34, headR * 0.24, 15, 150,
+                Arc2D.OPEN));
+        g.draw(new Arc2D.Double(cx + headR * 0.22, headY + headR * 0.02, headR * 0.34, headR * 0.24, 15, 150,
+                Arc2D.OPEN));
+        g.draw(new Arc2D.Double(cx - headR * 0.24, headY + headR * 0.22, headR * 0.48, headR * 0.34, 195, 150,
+                Arc2D.OPEN));
         g.setStroke(outline);
         g.setColor(INK);
         g.draw(head);
@@ -1063,19 +1131,24 @@ public final class EndingPanel extends JPanel {
         // Topi petualang.
         double brimY = headY - headR * 0.52;
         Ellipse2D.Double brim = new Ellipse2D.Double(cx - s * 0.31, brimY - s * 0.095, s * 0.62, s * 0.21);
-        g.setPaint(new GradientPaint(0, (float) brim.y, new Color(168, 106, 56), 0, (float) brim.getMaxY(), new Color(98, 56, 26)));
+        g.setPaint(new GradientPaint(0, (float) brim.y, new Color(168, 106, 56), 0, (float) brim.getMaxY(),
+                new Color(98, 56, 26)));
         g.fill(brim);
         g.draw(brim);
-        RoundRectangle2D.Double crown = new RoundRectangle2D.Double(cx - s * 0.195, brimY - s * 0.22, s * 0.39, s * 0.25, s * 0.22, s * 0.18);
-        g.setPaint(new GradientPaint(0, (float) crown.y, new Color(196, 129, 72), 0, (float) crown.getMaxY(), new Color(120, 72, 34)));
+        RoundRectangle2D.Double crown = new RoundRectangle2D.Double(cx - s * 0.195, brimY - s * 0.22, s * 0.39,
+                s * 0.25, s * 0.22, s * 0.18);
+        g.setPaint(new GradientPaint(0, (float) crown.y, new Color(196, 129, 72), 0, (float) crown.getMaxY(),
+                new Color(120, 72, 34)));
         g.fill(crown);
         g.setColor(accent);
-        g.fill(new RoundRectangle2D.Double(crown.x + 1, crown.y + crown.height * 0.60, crown.width - 2, s * 0.068, 3, 3));
+        g.fill(new RoundRectangle2D.Double(crown.x + 1, crown.y + crown.height * 0.60, crown.width - 2, s * 0.068, 3,
+                3));
         g.setColor(GOLD);
         g.fill(new RoundRectangle2D.Double(cx - s * 0.046, crown.y + crown.height * 0.57, s * 0.092, s * 0.082, 2, 2));
         g.draw(crown);
 
-        // Permata harta karun emas besar yang diangkat tinggi di antara kedua sarung tangan.
+        // Permata harta karun emas besar yang diangkat tinggi di antara kedua sarung
+        // tangan.
         double gy = cy - s * 0.59;
         double gr = s * 0.145;
         g.setPaint(new RadialGradientPaint(new Point2D.Double(cx, gy), (float) (gr * 2.1),
@@ -1093,13 +1166,15 @@ public final class EndingPanel extends JPanel {
         g.setStroke(outline);
         g.setColor(INK);
         g.draw(gem);
-        // Sarung tangan kulit di depan sisi bawah permata agar jelas terlihat sedang mengangkat harta.
+        // Sarung tangan kulit di depan sisi bawah permata agar jelas terlihat sedang
+        // mengangkat harta.
         for (int side : new int[] { -1, 1 }) {
             double gx = cx + side * s * 0.21;
             double ghy = cy - s * 0.52;
             double hr = s * 0.064;
             Ellipse2D.Double glove = new Ellipse2D.Double(gx - hr, ghy - hr, hr * 2, hr * 2);
-            g.setPaint(new GradientPaint(0, (float) (ghy - hr), new Color(142, 92, 54), 0, (float) (ghy + hr), new Color(88, 52, 28)));
+            g.setPaint(new GradientPaint(0, (float) (ghy - hr), new Color(142, 92, 54), 0, (float) (ghy + hr),
+                    new Color(88, 52, 28)));
             g.fill(glove);
             g.setStroke(outline);
             g.setColor(INK);
@@ -1107,7 +1182,8 @@ public final class EndingPanel extends JPanel {
         }
     }
 
-    // ================================================================== Per-frame rendering
+    // ================================================================== Per-frame
+    // rendering
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = (Graphics2D) g0.create();
@@ -1156,13 +1232,16 @@ public final class EndingPanel extends JPanel {
             g.setComposite(oldComp);
         }
 
-        // Adegan 3: lapisan redup halus + ucapan selamat + End Credits berjalan / ringkasan akhir.
+        // Adegan 3: lapisan redup halus + ucapan selamat + End Credits berjalan /
+        // ringkasan akhir.
         if (creditsT > 0.01) {
             paintCreditsOverlay(g, w, creditsT, oldComp);
         }
 
-        // Tombol navigasi: Skip / Lewati di pojok kanan atas selama animasi/kredit berjalan;
-        // setelah selesai/di-skip, tampilkan Pilih Level & Kembali ke Menu Utama di bawah.
+        // Tombol navigasi: Skip / Lewati di pojok kanan atas selama animasi/kredit
+        // berjalan;
+        // setelah selesai/di-skip, tampilkan Pilih Level & Kembali ke Menu Utama di
+        // bawah.
         if (phase != Phase.DONE) {
             double sw = Math.max(152, skipBtn.preferredWidth(g));
             skipBtn.bounds.setRect(w - 28 - sw, 18, sw, 38);
@@ -1208,9 +1287,11 @@ public final class EndingPanel extends JPanel {
 
         // Peti harta karun (bergetar singkat sebelum terbuka, lalu pop membesar).
         double chestShakeX = (!chestOpened && time >= T_SHAKE_START)
-                ? Math.sin(time * 68) * 4.2 : 0;
+                ? Math.sin(time * 68) * 4.2
+                : 0;
         double chestScale = chestOpened
-                ? (0.86 + 0.14 * Theme.easeOutBack((time - T_CHEST_OPEN) / 0.38)) : 1.0;
+                ? (0.86 + 0.14 * Theme.easeOutBack((time - T_CHEST_OPEN) / 0.38))
+                : 1.0;
         int cs = (int) Math.round(CHEST_SIZE * chestScale);
         BufferedImage chestImg = chestOpened ? chestOpenSprite : chestClosedSprite;
         g.drawImage(chestImg, (int) Math.round(pedX + chestShakeX - cs * 0.5),
@@ -1218,7 +1299,8 @@ public final class EndingPanel extends JPanel {
 
         // Debu langkah.
         for (double[] d : dusts) {
-            if (d[4] <= 0) continue;
+            if (d[4] <= 0)
+                continue;
             double k = 1.0 - d[3] / d[4];
             int sz = (int) Math.round(DUST_SIZE * (0.65 + 0.75 * (1 - k)));
             g.setComposite(Theme.alphaComposite(0.55 * k * k));
@@ -1226,11 +1308,13 @@ public final class EndingPanel extends JPanel {
         }
         g.setComposite(oldComp);
 
-        // Karakter petualang (berjalan di Adegan 1, berhenti kagum, lalu selebrasi di Adegan 2+).
+        // Karakter petualang (berjalan di Adegan 1, berhenti kagum, lalu selebrasi di
+        // Adegan 2+).
         if (time >= T_CELEBRATE || phase == Phase.DONE) {
             double ct = Math.max(0, time - T_CELEBRATE);
             double jump = (ct < 1.85 && phase == Phase.CUTSCENE)
-                    ? Math.abs(Math.sin(ct * 5.2)) * 22 * (1.0 - ct / 2.2) : Math.sin(time * 2.8) * 2.2;
+                    ? Math.abs(Math.sin(ct * 5.2)) * 22 * (1.0 - ct / 2.2)
+                    : Math.sin(time * 2.8) * 2.2;
             // Bayangan di lantai mengecil tipis saat karakter melompat.
             int shW = (int) Math.round(58 - jump * 0.7);
             g.setColor(SHADOW_COL);
@@ -1255,20 +1339,24 @@ public final class EndingPanel extends JPanel {
         // Semburan partikel koin emas berputar & kilau bintang.
         for (int i = 0; i < MAX_COINS; i++) {
             double[] c = coins[i];
-            if (c[6] <= 0) continue;
+            if (c[6] <= 0)
+                continue;
             double k = 1.0 - c[5] / c[6];
             int sz = (int) Math.round(COIN_SIZE * c[4]);
             int spinW = Math.max(4, (int) Math.round(sz * (0.36 + 0.64 * Math.abs(Math.cos(c[5] * 10.5 + i)))));
             g.setComposite(Theme.alphaComposite(Math.min(1.0, k * 2.8)));
-            g.drawImage(coinSprite, (int) Math.round(c[0] - spinW * 0.5), (int) Math.round(c[1] - sz * 0.5), spinW, sz, null);
+            g.drawImage(coinSprite, (int) Math.round(c[0] - spinW * 0.5), (int) Math.round(c[1] - sz * 0.5), spinW, sz,
+                    null);
         }
         for (double[] s : sparks) {
-            if (s[5] <= 0) continue;
+            if (s[5] <= 0)
+                continue;
             double p = s[4] / s[5];
             double a = p < 0.25 ? p / 0.25 : 1.0 - (p - 0.25) / 0.75;
             int sz = (int) Math.round(SPARK_SIZE * (0.55 + 0.55 * a));
             g.setComposite(Theme.alphaComposite(a));
-            g.drawImage(sparkleSprite, (int) Math.round(s[0] - sz * 0.5), (int) Math.round(s[1] - sz * 0.5), sz, sz, null);
+            g.drawImage(sparkleSprite, (int) Math.round(s[0] - sz * 0.5), (int) Math.round(s[1] - sz * 0.5), sz, sz,
+                    null);
         }
         g.setComposite(oldComp);
 
@@ -1415,7 +1503,8 @@ public final class EndingPanel extends JPanel {
         double colH = 0;
         for (int s = from; s < to; s++) {
             colH += 22 + (sections.get(s).size() - 1) * 20;
-            if (s + 1 < to) colH += 16;
+            if (s + 1 < to)
+                colH += 16;
         }
         double y = creditsBox.getCenterY() - colH * 0.5 + 10;
         for (int s = from; s < to; s++) {

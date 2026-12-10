@@ -16,7 +16,8 @@ import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 
 /**
- * A self-drawn button (no JButton). Supports default, hover, pressed, keyboard-focus and
+ * A self-drawn button (no JButton). Supports default, hover, pressed,
+ * keyboard-focus and
  * active states, each eased over a few frames so state changes never "pop".
  */
 public final class UIButton {
@@ -25,7 +26,10 @@ public final class UIButton {
         PRIMARY,
         /** Quiet glass button for secondary actions. */
         SECONDARY,
-        /** Text-only option inside a segmented control (the track draws the active pill). */
+        /**
+         * Text-only option inside a segmented control (the track draws the active
+         * pill).
+         */
         SEGMENT,
         /** Tiny keyboard keycap used in the footer legend. */
         KEYCAP
@@ -41,7 +45,8 @@ public final class UIButton {
     private boolean hovered, pressed, focused, active, visible = true;
     private double hoverAnim, pressAnim, focusAnim, activeAnim, flashAnim;
 
-    // Cache sprite untuk kondisi tombol diam agar tidak membuat GradientPaint/Stroke tiap frame.
+    // Cache sprite untuk kondisi tombol diam agar tidak membuat
+    // GradientPaint/Stroke tiap frame.
     private static final int CACHE_PAD = 12;
     private BufferedImage cache;
     private int cacheW = -1, cacheH = -1, cacheScaleKey = -1, cacheTheme = -1, cacheFlags = -1;
@@ -56,21 +61,58 @@ public final class UIButton {
     }
 
     // ------------------------------------------------------------------ state
-    public void setLabel(String label) { this.label = label; }
-    public String label() { return label; }
-    public void setIconColor(Color c) { this.iconColor = c; }
-    public void setHovered(boolean v) { hovered = v; }
-    public void setPressed(boolean v) { pressed = v; }
-    public void setFocused(boolean v) { focused = v; }
-    public boolean isFocused() { return focused; }
-    public void setActive(boolean v) { active = v; }
-    public boolean isActive() { return active; }
-    public void setVisible(boolean v) { visible = v; }
-    public boolean isVisible() { return visible; }
-    public Style style() { return style; }
+    public void setLabel(String label) {
+        this.label = label;
+    }
+
+    public String label() {
+        return label;
+    }
+
+    public void setIconColor(Color c) {
+        this.iconColor = c;
+    }
+
+    public void setHovered(boolean v) {
+        hovered = v;
+    }
+
+    public void setPressed(boolean v) {
+        pressed = v;
+    }
+
+    public void setFocused(boolean v) {
+        focused = v;
+    }
+
+    public boolean isFocused() {
+        return focused;
+    }
+
+    public void setActive(boolean v) {
+        active = v;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setVisible(boolean v) {
+        visible = v;
+    }
+
+    public boolean isVisible() {
+        return visible;
+    }
+
+    public Style style() {
+        return style;
+    }
 
     /** Brief pressed flash, used when the matching keyboard key is pressed. */
-    public void flash() { flashAnim = 1; }
+    public void flash() {
+        flashAnim = 1;
+    }
 
     public boolean contains(Point2D p) {
         return visible && bounds.contains(p);
@@ -78,7 +120,8 @@ public final class UIButton {
 
     public void fire() {
         flash();
-        if (action != null) action.run();
+        if (action != null)
+            action.run();
     }
 
     public void update(double dt) {
@@ -90,8 +133,10 @@ public final class UIButton {
     }
 
     private static double snap(double v) {
-        if (v < 0.004) return 0;
-        if (v > 0.996) return 1;
+        if (v < 0.004)
+            return 0;
+        if (v > 0.996)
+            return 1;
         return v;
     }
 
@@ -110,8 +155,10 @@ public final class UIButton {
             case SEGMENT -> g.getFontMetrics(Theme.SEGMENT).stringWidth(label) + 30;
             default -> {
                 double w = g.getFontMetrics(Theme.BUTTON).stringWidth(label) + 32;
-                if (shortcut != null) w += 8 + keyBadgeWidth(g);
-                if (iconColor != null) w += 14;
+                if (shortcut != null)
+                    w += 8 + keyBadgeWidth(g);
+                if (iconColor != null)
+                    w += 14;
                 yield w;
             }
         };
@@ -123,7 +170,8 @@ public final class UIButton {
 
     // ------------------------------------------------------------------ painting
     public void paint(Graphics2D g) {
-        if (!visible || bounds.width <= 0 || bounds.height <= 0) return;
+        if (!visible || bounds.width <= 0 || bounds.height <= 0)
+            return;
         if (isSettled()) {
             int bw = (int) Math.ceil(bounds.width);
             int bh = (int) Math.ceil(bounds.height);
@@ -301,7 +349,8 @@ public final class UIButton {
         double depth = 2 - press * 1.5;
         // Key "skirt" gives the cap a little physical depth.
         g.setColor(new Color(0, 0, 0, 120));
-        g.fill(new RoundRectangle2D.Double(bounds.x, bounds.y + depth, bounds.width, bounds.height, radius(), radius()));
+        g.fill(new RoundRectangle2D.Double(bounds.x, bounds.y + depth, bounds.width, bounds.height, radius(),
+                radius()));
         Color top = Theme.mix(new Color(46, 55, 72), Theme.ACCENT_DEEP, 0.55 * press + 0.12 * hoverAnim);
         Color bottom = Theme.mix(new Color(30, 37, 50), Theme.ACCENT_DEEP, 0.35 * press);
         g.setPaint(new GradientPaint(0, (float) bounds.y, top, 0, (float) bounds.getMaxY(), bottom));

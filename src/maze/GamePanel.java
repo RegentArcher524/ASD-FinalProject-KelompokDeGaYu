@@ -26,14 +26,20 @@ import javax.swing.KeyStroke;
 import javax.swing.Timer;
 
 /**
- * The single game canvas. Owns the 60 fps loop, input (Key Bindings + mouse), and wires the
- * unchanged game model ({@link GameState}, {@link BfsFinder}, {@link MazeGenerator}) to the
- * visual layers ({@link MazeRenderer}, {@link Player}, {@link Particle}, {@link HudPanel}).
+ * The single game canvas. Owns the 60 fps loop, input (Key Bindings + mouse),
+ * and wires the
+ * unchanged game model ({@link GameState}, {@link BfsFinder},
+ * {@link MazeGenerator}) to the
+ * visual layers ({@link MazeRenderer}, {@link Player}, {@link Particle},
+ * {@link HudPanel}).
  */
 public final class GamePanel extends JPanel implements HudPanel.Actions {
-    /** Callback opsional untuk integrasi dengan {@link ScreenManager} (mode level). */
+    /**
+     * Callback opsional untuk integrasi dengan {@link ScreenManager} (mode level).
+     */
     public interface LevelCallbacks {
         void onLevelWon(LevelData level, int moves, int optimalMoves, int hintsUsed, int stars);
+
         void onBackRequested();
     }
 
@@ -102,7 +108,8 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
     public void setLoopRunning(boolean running) {
         if (running) {
             lastNanos = 0;
-            if (!loopTimer.isRunning()) loopTimer.start();
+            if (!loopTimer.isRunning())
+                loopTimer.start();
         } else {
             loopTimer.stop();
         }
@@ -183,7 +190,8 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
 
     private void bind(String stroke, String keycap, Runnable action) {
         putBinding(stroke, "act_" + stroke, () -> {
-            if (keycap != null) hud.flashKey(keycap);
+            if (keycap != null)
+                hud.flashKey(keycap);
             action.run();
         });
     }
@@ -194,7 +202,8 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
         getActionMap().put(name, new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                if (!isShowing() || !inputEnabled) return;
+                if (!isShowing() || !inputEnabled)
+                    return;
                 action.run();
             }
         });
@@ -210,7 +219,8 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
             @Override
             public void mouseDragged(MouseEvent e) {
                 updateHover(e.getPoint());
-                if (pressedButton != null) pressedButton.setPressed(pressedButton.contains(e.getPoint()));
+                if (pressedButton != null)
+                    pressedButton.setPressed(pressedButton.contains(e.getPoint()));
             }
 
             @Override
@@ -230,13 +240,15 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
                 pressedButton = null;
                 if (b != null) {
                     b.setPressed(false);
-                    if (b.contains(e.getPoint())) b.fire();
+                    if (b.contains(e.getPoint()))
+                        b.fire();
                 }
             }
 
             @Override
             public void mouseExited(MouseEvent e) {
-                for (UIButton b : hud.allButtons()) b.setHovered(false);
+                for (UIButton b : hud.allButtons())
+                    b.setHovered(false);
                 setCursor(Cursor.getDefaultCursor());
             }
         };
@@ -246,23 +258,27 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
 
     private UIButton hit(Point2D p) {
         for (UIButton b : hud.allButtons()) {
-            if (b.contains(p)) return b;
+            if (b.contains(p))
+                return b;
         }
         return null;
     }
 
     private void updateHover(Point2D p) {
         UIButton top = hit(p);
-        for (UIButton b : hud.allButtons()) b.setHovered(b == top);
+        for (UIButton b : hud.allButtons())
+            b.setHovered(b == top);
         setCursor(top != null ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
     }
 
     private void moveFocus(int delta) {
         List<UIButton> order = hud.focusables();
-        if (order.isEmpty()) return;
+        if (order.isEmpty())
+            return;
         int current = -1;
         for (int i = 0; i < order.size(); i++) {
-            if (order.get(i).isFocused()) current = i;
+            if (order.get(i).isFocused())
+                current = i;
         }
         int next = current < 0 ? (delta > 0 ? 0 : order.size() - 1) : Math.floorMod(current + delta, order.size());
         clearFocus();
@@ -279,10 +295,12 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
     }
 
     private void clearFocus() {
-        for (UIButton b : hud.allButtons()) b.setFocused(false);
+        for (UIButton b : hud.allButtons())
+            b.setFocused(false);
     }
 
-    // ================================================================== game actions (logic unchanged)
+    // ================================================================== game
+    // actions (logic unchanged)
     @Override
     public void step(int dr, int dc) {
         if (game.won()) {
@@ -348,8 +366,10 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
         double cy = exit.row() + 0.5;
         Color[] palette = { Theme.ACCENT, Theme.ACCENT_CORE, Theme.ACCENT_DEEP, Theme.TEXT, Theme.TEXT_MUTED };
         Random rng = new Random();
-        for (int i = 0; i < 110; i++) particles.add(Particle.confetti(cx, cy, palette[rng.nextInt(palette.length)]));
-        for (int i = 0; i < 26; i++) particles.add(Particle.glow(cx, cy, Theme.ACCENT, 3.2));
+        for (int i = 0; i < 110; i++)
+            particles.add(Particle.confetti(cx, cy, palette[rng.nextInt(palette.length)]));
+        for (int i = 0; i < 26; i++)
+            particles.add(Particle.glow(cx, cy, Theme.ACCENT, 3.2));
 
         String summary = optimalMoves >= 0
                 ? String.format("Escaped in %d moves. Shortest BFS route: %d.", game.moves(), optimalMoves)
@@ -365,8 +385,10 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
 
     /** 3 stars = BFS-optimal, 2 = within 50% of optimal, 1 = escaped. */
     static int stars(int moves, int optimal) {
-        if (optimal <= 0 || moves <= optimal) return 3;
-        if (moves <= Math.ceil(optimal * 1.5)) return 2;
+        if (optimal <= 0 || moves <= optimal)
+            return 3;
+        if (moves <= Math.ceil(optimal * 1.5))
+            return 2;
         return 1;
     }
 
@@ -386,7 +408,8 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
             } else {
                 hintsUsed++;
                 sound.playHint();
-                // Hanya tampilkan satu langkah berikutnya dari rute BFS, bukan seluruh rute terpendek.
+                // Hanya tampilkan satu langkah berikutnya dari rute BFS, bukan seluruh rute
+                // terpendek.
                 hintPath = new ArrayList<>(List.of(game.player(), hint));
                 hintAge = 0;
                 hintStep = Theme.HINT_STEP;
@@ -401,9 +424,13 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
         hud.setHints(hintsUsed);
     }
 
-    /** Keeps the amber route glued to the player while they follow it; fades it if they leave it. */
+    /**
+     * Keeps the amber route glued to the player while they follow it; fades it if
+     * they leave it.
+     */
     private void followHint() {
-        if (hintPath == null) return;
+        if (hintPath == null)
+            return;
         if (hintPath.size() > 1 && hintPath.get(1).equals(game.player())) {
             hintPath.remove(0);
             hintAge = Math.max(0, hintAge - hintStep);
@@ -431,7 +458,8 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
         player.snapTo(game.player());
         particles.clear();
         Cell s = game.player();
-        for (int i = 0; i < 16; i++) particles.add(Particle.glow(s.col() + 0.5, s.row() + 0.5, Theme.ACCENT, 2.2));
+        for (int i = 0; i < 16; i++)
+            particles.add(Particle.glow(s.col() + 0.5, s.row() + 0.5, Theme.ACCENT, 2.2));
         hud.hideOverlay();
         hud.setMoves(game.moves());
         hud.setHints(hintsUsed);
@@ -440,14 +468,16 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
 
     @Override
     public void newMaze() {
-        if (currentLevel != null) return;
+        if (currentLevel != null)
+            return;
         Maze generated = MazeGenerator.generate(activePreset.rows(), activePreset.cols());
         loadMaze(generated, "Generated a new " + generated.width() + "×" + generated.height() + " maze.");
     }
 
     @Override
     public void selectPreset(MazeGenerator.Preset preset) {
-        if (currentLevel != null) return;
+        if (currentLevel != null)
+            return;
         activePreset = preset;
         hud.setActivePreset(preset);
         loadMaze(MazeGenerator.create(preset),
@@ -456,7 +486,8 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
 
     @Override
     public void shiftExit() {
-        if (currentLevel != null) return;
+        if (currentLevel != null)
+            return;
         Maze shifted = MazeGenerator.relocateExit(game.maze());
         loadMaze(shifted, "The gate moved to (" + shifted.exit().row() + "," + shifted.exit().col() + ").");
     }
@@ -501,10 +532,14 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
     private static String describeDirection(Cell from, Cell to) {
         int dr = to.row() - from.row();
         int dc = to.col() - from.col();
-        if (dr == -1 && dc == 0) return "UP ↑";
-        if (dr == 1 && dc == 0) return "DOWN ↓";
-        if (dr == 0 && dc == -1) return "LEFT ←";
-        if (dr == 0 && dc == 1) return "RIGHT →";
+        if (dr == -1 && dc == 0)
+            return "UP ↑";
+        if (dr == 1 && dc == 0)
+            return "DOWN ↓";
+        if (dr == 0 && dc == -1)
+            return "LEFT ←";
+        if (dr == 0 && dc == 1)
+            return "RIGHT →";
         return "NEXT";
     }
 
@@ -523,11 +558,13 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
 
         Iterator<Particle> it = particles.iterator();
         while (it.hasNext()) {
-            if (!it.next().update(dt)) it.remove();
+            if (!it.next().update(dt))
+                it.remove();
         }
         if (hintPath != null) {
             hintAge += dt;
-            if (hintAlpha() <= 0) hintPath = null;
+            if (hintAlpha() <= 0)
+                hintPath = null;
         }
         repaint();
     }
@@ -590,7 +627,8 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
         renderer.layout(board, maze);
 
         Graphics2D bg = (Graphics2D) g.create();
-        // Clip persegi jauh lebih cepat daripada RoundRectangle2D karena menghindari alpha-mask CPU per piksel.
+        // Clip persegi jauh lebih cepat daripada RoundRectangle2D karena menghindari
+        // alpha-mask CPU per piksel.
         bg.clipRect((int) Math.floor(board.getX()) + 1, (int) Math.floor(board.getY()) + 1,
                 Math.max(0, (int) Math.ceil(board.getWidth()) - 2),
                 Math.max(0, (int) Math.ceil(board.getHeight()) - 2));
@@ -624,7 +662,8 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
         renderer.paintWalls(bg, maze, scale);
         renderer.paintExit(bg, maze.exit(), time);
         player.paint(bg, ox, oy, cell);
-        for (Particle p : particles) p.paint(bg, ox, oy, cell);
+        for (Particle p : particles)
+            p.paint(bg, ox, oy, cell);
         bg.dispose();
     }
 }

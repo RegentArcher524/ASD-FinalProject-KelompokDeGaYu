@@ -39,11 +39,16 @@ import javax.swing.KeyStroke;
 import javax.swing.Timer;
 
 /**
- * Layar pemilihan level (state {@link GameScreen#LEVEL_SELECT}) berbentuk peta harta karun
- * perkamen kuno bergaya cartoon realistis. Jalur putus-putus berkelok melewati 4 zona
- * (Tanah → Gua Bawah Tanah → Kota Bawah Tanah → Zona Lava), diakhiri tanda silang merah "X"
- * serta peti harta karun mini, dan menampilkan avatar petualang kecil pada level aktif terbaru.
- * Seluruh latar peta statis di-cache ke {@link BufferedImage} agar rendering per frame tetap ringan.
+ * Layar pemilihan level (state {@link GameScreen#LEVEL_SELECT}) berbentuk peta
+ * harta karun
+ * perkamen kuno bergaya cartoon realistis. Jalur putus-putus berkelok melewati
+ * 4 zona
+ * (Tanah → Gua Bawah Tanah → Kota Bawah Tanah → Zona Lava), diakhiri tanda
+ * silang merah "X"
+ * serta peti harta karun mini, dan menampilkan avatar petualang kecil pada
+ * level aktif terbaru.
+ * Seluruh latar peta statis di-cache ke {@link BufferedImage} agar rendering
+ * per frame tetap ringan.
  */
 public final class LevelSelectPanel extends JPanel {
     private static final Font PAGE_TITLE = Theme.font(Font.BOLD, 33f);
@@ -64,16 +69,17 @@ public final class LevelSelectPanel extends JPanel {
     private static final Color ARRIVAL_RING_COL = new Color(255, 224, 96);
     private static final BasicStroke ARRIVAL_RING_STROKE = new BasicStroke(3.4f);
 
-    // Posisi relatif 8 node level pada area dalam perkamen (West -> East bergelombang melewati 4 zona).
+    // Posisi relatif 8 node level pada area dalam perkamen (West -> East
+    // bergelombang melewati 4 zona).
     private static final double[][] NODE_COORDS = {
-        { 0.125, 0.64 }, // Level 1 · Padang Awal (Tanah)
-        { 0.215, 0.37 }, // Level 2 · Jalan Setapak (Tanah)
-        { 0.380, 0.42 }, // Level 3 · Mulut Gua (Gua Bawah Tanah)
-        { 0.455, 0.69 }, // Level 4 · Lorong Gelap (Gua Bawah Tanah)
-        { 0.595, 0.69 }, // Level 5 · Gerbang Kuno (Kota Bawah Tanah)
-        { 0.675, 0.38 }, // Level 6 · Distrik Neon (Kota Bawah Tanah)
-        { 0.805, 0.41 }, // Level 7 · Tebing Obsidian (Zona Lava)
-        { 0.848, 0.69 }  // Level 8 · Inti Magma (Zona Lava · Harta Karun)
+            { 0.125, 0.64 }, // Level 1 · Padang Awal (Tanah)
+            { 0.215, 0.37 }, // Level 2 · Jalan Setapak (Tanah)
+            { 0.380, 0.42 }, // Level 3 · Mulut Gua (Gua Bawah Tanah)
+            { 0.455, 0.69 }, // Level 4 · Lorong Gelap (Gua Bawah Tanah)
+            { 0.595, 0.69 }, // Level 5 · Gerbang Kuno (Kota Bawah Tanah)
+            { 0.675, 0.38 }, // Level 6 · Distrik Neon (Kota Bawah Tanah)
+            { 0.805, 0.41 }, // Level 7 · Tebing Obsidian (Zona Lava)
+            { 0.848, 0.69 } // Level 8 · Inti Magma (Zona Lava · Harta Karun)
     };
 
     private static final int CHEST_SPRITE_SIZE = 60;
@@ -111,7 +117,8 @@ public final class LevelSelectPanel extends JPanel {
     private double time;
     private long lastNanos;
 
-    // Cache latar meja kayu + perkamen + landmark 4 zona + jalur putus-putus + sprite marker.
+    // Cache latar meja kayu + perkamen + landmark 4 zona + jalur putus-putus +
+    // sprite marker.
     private BufferedImage backdropCache;
     private BufferedImage chestSprite;
     private BufferedImage chestGlowSprite;
@@ -175,22 +182,30 @@ public final class LevelSelectPanel extends JPanel {
             for (MainMenuPanel.MenuButton b : buttons) {
                 b.resetVisual();
             }
-            if (!timer.isRunning()) timer.start();
+            if (!timer.isRunning())
+                timer.start();
             repaint();
         } else {
             timer.stop();
         }
     }
 
-    /** Memicu riak sorotan emas singkat pada node aktif setelah transisi zoom-in dari prolog. */
+    /**
+     * Memicu riak sorotan emas singkat pada node aktif setelah transisi zoom-in
+     * dari prolog.
+     */
     void triggerArrivalPulse() {
         arrivalPulse = 1.0;
     }
 
-    /** Merender snapshot satu frame layar peta beserta batas perkamen untuk transisi zoom-in intro. */
+    /**
+     * Merender snapshot satu frame layar peta beserta batas perkamen untuk transisi
+     * zoom-in intro.
+     */
     BufferedImage captureTransitionFrame(GraphicsConfiguration gc, int w, int h,
             double scale, Rectangle2D.Double outMapRect) {
-        if (w <= 0 || h <= 0) return null;
+        if (w <= 0 || h <= 0)
+            return null;
         int pw = Math.max(1, (int) Math.ceil(w * scale));
         int ph = Math.max(1, (int) Math.ceil(h * scale));
         BufferedImage img = Theme.compatibleImage(gc, pw, ph, Transparency.OPAQUE);
@@ -199,7 +214,8 @@ public final class LevelSelectPanel extends JPanel {
         g.scale(scale, scale);
         renderFrame(g, w, h, scale);
         g.dispose();
-        if (outMapRect != null) outMapRect.setRect(mapRect);
+        if (outMapRect != null)
+            outMapRect.setRect(mapRect);
         return img;
     }
 
@@ -227,7 +243,8 @@ public final class LevelSelectPanel extends JPanel {
         getActionMap().put("ls_back", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                if (isShowing()) onBackToMenu.run();
+                if (isShowing())
+                    onBackToMenu.run();
             }
         });
     }
@@ -242,7 +259,8 @@ public final class LevelSelectPanel extends JPanel {
             @Override
             public void mouseDragged(MouseEvent e) {
                 updateHover(e.getPoint());
-                if (pressedButton != null) pressedButton.pressed = pressedButton.contains(e.getPoint());
+                if (pressedButton != null)
+                    pressedButton.pressed = pressedButton.contains(e.getPoint());
             }
 
             @Override
@@ -262,7 +280,8 @@ public final class LevelSelectPanel extends JPanel {
                     MainMenuPanel.MenuButton b = pressedButton;
                     pressedButton = null;
                     b.pressed = false;
-                    if (b.contains(e.getPoint())) b.fire();
+                    if (b.contains(e.getPoint()))
+                        b.fire();
                     return;
                 }
                 int idx = pressedNode;
@@ -297,7 +316,8 @@ public final class LevelSelectPanel extends JPanel {
 
     private MainMenuPanel.MenuButton hitButton(Point2D p) {
         for (MainMenuPanel.MenuButton b : buttons) {
-            if (b.contains(p)) return b;
+            if (b.contains(p))
+                return b;
         }
         return null;
     }
@@ -305,14 +325,16 @@ public final class LevelSelectPanel extends JPanel {
     private int hitNode(Point2D p) {
         double hitR = nodeRadius + 12;
         for (int i = 0; i < nodeCenters.length; i++) {
-            if (nodeCenters[i].distance(p) <= hitR) return i;
+            if (nodeCenters[i].distance(p) <= hitR)
+                return i;
         }
         return -1;
     }
 
     private void updateHover(Point2D p) {
         MainMenuPanel.MenuButton top = hitButton(p);
-        for (MainMenuPanel.MenuButton b : buttons) b.hovered = (b == top);
+        for (MainMenuPanel.MenuButton b : buttons)
+            b.hovered = (b == top);
         hoveredNode = top == null ? hitNode(p) : -1;
         boolean clickable = top != null || (hoveredNode >= 0 && progress.isUnlocked(levels.get(hoveredNode).number()));
         setCursor(clickable ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
@@ -324,8 +346,10 @@ public final class LevelSelectPanel extends JPanel {
         lastNanos = now;
         time += dt;
         toastAge += dt;
-        if (arrivalPulse > 0) arrivalPulse = Math.max(0, arrivalPulse - dt / 1.1);
-        for (MainMenuPanel.MenuButton b : buttons) b.update(dt);
+        if (arrivalPulse > 0)
+            arrivalPulse = Math.max(0, arrivalPulse - dt / 1.1);
+        for (MainMenuPanel.MenuButton b : buttons)
+            b.update(dt);
         for (int i = 0; i < levels.size(); i++) {
             boolean unlocked = progress.isUnlocked(levels.get(i).number());
             boolean activeHover = i == hoveredNode && unlocked;
@@ -394,7 +418,8 @@ public final class LevelSelectPanel extends JPanel {
         layoutScene(refG, w, h);
 
         GraphicsConfiguration gc = refG.getDeviceConfiguration();
-        backdropCache = Theme.compatibleImage(gc, (int) Math.ceil(w * scale), (int) Math.ceil(h * scale), Transparency.OPAQUE);
+        backdropCache = Theme.compatibleImage(gc, (int) Math.ceil(w * scale), (int) Math.ceil(h * scale),
+                Transparency.OPAQUE);
         Graphics2D g = backdropCache.createGraphics();
         Theme.quality(g);
         g.scale(scale, scale);
@@ -405,7 +430,8 @@ public final class LevelSelectPanel extends JPanel {
         paintBiomeRegionsAndLandmarks(g);
         paintCompassRose(g, innerRect.x + 58, innerRect.getMaxY() - 56, Theme.clamp(innerRect.height * 0.058, 28, 36));
         paintDashedTreasureTrail(g);
-        paintTreasureXMark(g, nodeCenters[levels.size() - 1].x - nodeRadius - 22, nodeCenters[levels.size() - 1].y + 4, 21);
+        paintTreasureXMark(g, nodeCenters[levels.size() - 1].x - nodeRadius - 22, nodeCenters[levels.size() - 1].y + 4,
+                21);
         paintZoneRibbons(g);
         paintCornerPins(g);
         g.dispose();
@@ -418,7 +444,8 @@ public final class LevelSelectPanel extends JPanel {
         Graphics2D cg = chestSprite.createGraphics();
         Theme.quality(cg);
         cg.scale(scale, scale);
-        MazeRenderer.paintTreasureChest(cg, CHEST_SPRITE_SIZE * 0.5, CHEST_SPRITE_SIZE * 0.56, CHEST_SPRITE_SIZE * 0.88, false);
+        MazeRenderer.paintTreasureChest(cg, CHEST_SPRITE_SIZE * 0.5, CHEST_SPRITE_SIZE * 0.56, CHEST_SPRITE_SIZE * 0.88,
+                false);
         cg.dispose();
 
         // Cache avatar petualang kecil yang menandai posisi level aktif terbaru.
@@ -463,7 +490,8 @@ public final class LevelSelectPanel extends JPanel {
         ensureCaches(g, w, h, scale);
 
         g.drawImage(backdropCache, 0, 0, w, h, null);
-        for (MainMenuPanel.MenuButton b : buttons) b.paint(g, scale);
+        for (MainMenuPanel.MenuButton b : buttons)
+            b.paint(g, scale);
 
         // Kilau emas berdenyut + peti harta karun mini di tujuan akhir peta.
         Composite oldComp = g.getComposite();
@@ -504,7 +532,8 @@ public final class LevelSelectPanel extends JPanel {
         paintToast(g, w, h);
     }
 
-    // ================================================================== Static parchment treasure map rendering
+    // ================================================================== Static
+    // parchment treasure map rendering
     private static void paintWoodDeskBackdrop(Graphics2D g, int w, int h) {
         g.setPaint(new GradientPaint(0, 0, new Color(46, 30, 19), 0, h, new Color(24, 15, 10)));
         g.fillRect(0, 0, w, h);
@@ -589,7 +618,7 @@ public final class LevelSelectPanel extends JPanel {
                 (float) (Math.max(mapRect.width, mapRect.height) * 0.68),
                 new float[] { 0f, 0.58f, 0.88f, 1f },
                 new Color[] { new Color(245, 228, 188), new Color(230, 202, 146),
-                    new Color(198, 159, 98), new Color(164, 122, 66) }));
+                        new Color(198, 159, 98), new Color(164, 122, 66) }));
         g.fill(sheet);
 
         Shape oldClip = g.getClip();
@@ -618,8 +647,8 @@ public final class LevelSelectPanel extends JPanel {
         }
         // Kontur elevasi topografi melingkar lembut.
         double[][] contours = {
-            { 0.16, 0.56, 150, 120 }, { 0.40, 0.50, 155, 130 },
-            { 0.64, 0.52, 150, 125 }, { 0.85, 0.52, 145, 130 }
+                { 0.16, 0.56, 150, 120 }, { 0.40, 0.50, 155, 130 },
+                { 0.64, 0.52, 150, 125 }, { 0.85, 0.52, 145, 130 }
         };
         for (double[] ct : contours) {
             double cx = innerRect.x + innerRect.width * ct[0];
@@ -682,7 +711,8 @@ public final class LevelSelectPanel extends JPanel {
         g.clip(new Rectangle2D.Double(innerRect.x + 2, innerRect.y + 2, innerRect.width - 4, innerRect.height - 4));
         double ix = innerRect.x, iy = innerRect.y, iw = innerRect.width, ih = innerRect.height;
 
-        // Sapuan cat air (watercolor tint) halus untuk membedakan 4 wilayah zona secara organik.
+        // Sapuan cat air (watercolor tint) halus untuk membedakan 4 wilayah zona secara
+        // organik.
         paintRegionWash(g, ix + iw * 0.155, iy + ih * 0.52, iw * 0.18, ih * 0.44, new Color(112, 174, 72, 96));
         paintRegionWash(g, ix + iw * 0.405, iy + ih * 0.54, iw * 0.17, ih * 0.44, new Color(96, 126, 158, 96));
         paintRegionWash(g, ix + iw * 0.635, iy + ih * 0.54, iw * 0.165, ih * 0.44, new Color(114, 86, 166, 98));
@@ -699,7 +729,8 @@ public final class LevelSelectPanel extends JPanel {
         paintMapTree(g, ix + iw * 0.202, iy + ih * 0.86, 0.68);
         paintMossRock(g, ix + iw * 0.145, iy + ih * 0.85, 28, 16);
 
-        // 2. Landmark Zona Gua: pegunungan batu, mulut gua melengkung gelap, & kristal biru.
+        // 2. Landmark Zona Gua: pegunungan batu, mulut gua melengkung gelap, & kristal
+        // biru.
         paintCaveMountain(g, ix + iw * 0.375, iy + ih * 0.29, 136, 86, true);
         paintCaveMountain(g, ix + iw * 0.325, iy + ih * 0.79, 88, 52, false);
         paintCaveMountain(g, ix + iw * 0.495, iy + ih * 0.94, 92, 46, false);
@@ -707,11 +738,13 @@ public final class LevelSelectPanel extends JPanel {
         paintCrystalSpire(g, ix + iw * 0.415, iy + ih * 0.295, 9);
         paintCrystalSpire(g, ix + iw * 0.365, iy + ih * 0.82, 10);
 
-        // 3. Landmark Zona Kota Bawah Tanah: siluet menara batu berukir, kubah gerbang, & jendela neon cyan.
+        // 3. Landmark Zona Kota Bawah Tanah: siluet menara batu berukir, kubah gerbang,
+        // & jendela neon cyan.
         paintCityRuins(g, ix + iw * 0.635, iy + ih * 0.275, 1.0);
         paintCityRuins(g, ix + iw * 0.625, iy + ih * 0.885, 0.72);
 
-        // 4. Landmark Zona Lava: gunung berapi obsidian dengan aliran magma oranye & kepulan asap.
+        // 4. Landmark Zona Lava: gunung berapi obsidian dengan aliran magma oranye &
+        // kepulan asap.
         paintVolcano(g, ix + iw * 0.875, iy + ih * 0.295, 132, 92);
         paintObsidianSpike(g, ix + iw * 0.935, iy + ih * 0.53, 24, 34);
         paintObsidianSpike(g, ix + iw * 0.755, iy + ih * 0.84, 28, 36);
@@ -765,7 +798,8 @@ public final class LevelSelectPanel extends JPanel {
         g.draw(rock);
     }
 
-    private static void paintCaveMountain(Graphics2D g, double cx, double baseY, double w, double h, boolean withMouth) {
+    private static void paintCaveMountain(Graphics2D g, double cx, double baseY, double w, double h,
+            boolean withMouth) {
         Path2D.Double mt = new Path2D.Double();
         mt.moveTo(cx - w * 0.52, baseY);
         mt.lineTo(cx - w * 0.22, baseY - h * 0.78);
@@ -829,7 +863,7 @@ public final class LevelSelectPanel extends JPanel {
 
     private static void paintCityRuins(Graphics2D g, double cx, double baseY, double s) {
         double[][] towers = {
-            { -48, 44, 22 }, { -24, 64, 24 }, { 0, 52, 28 }, { 26, 68, 22 }, { 46, 38, 20 }
+                { -48, 44, 22 }, { -24, 64, 24 }, { 0, 52, 28 }, { 26, 68, 22 }, { 46, 38, 20 }
         };
         for (double[] t : towers) {
             double tx = cx + t[0] * s - t[2] * s * 0.5;
@@ -893,7 +927,8 @@ public final class LevelSelectPanel extends JPanel {
         sp.lineTo(cx - w * 0.08, baseY - h);
         sp.lineTo(cx + w * 0.5, baseY);
         sp.closePath();
-        g.setPaint(new GradientPaint(0, (float) (baseY - h), new Color(92, 70, 74), 0, (float) baseY, new Color(36, 20, 22)));
+        g.setPaint(new GradientPaint(0, (float) (baseY - h), new Color(92, 70, 74), 0, (float) baseY,
+                new Color(36, 20, 22)));
         g.fill(sp);
         g.setStroke(Theme.STROKE_1_25);
         g.setColor(new Color(255, 114, 42, 145));
@@ -933,7 +968,8 @@ public final class LevelSelectPanel extends JPanel {
         }
         // Sambungan pendek menuju peti harta karun di akhir jalur.
         Point2D.Double last = nodeCenters[levels.size() - 1];
-        g.setStroke(new BasicStroke(3.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[] { 5f, 7f }, 0f));
+        g.setStroke(
+                new BasicStroke(3.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[] { 5f, 7f }, 0f));
         g.setColor(new Color(176, 44, 24, progress.isUnlocked(levels.size()) ? 230 : 120));
         g.draw(new Line2D.Double(last.x + nodeRadius * 0.7, last.y, chestX - 18, chestY + 4));
     }
@@ -996,10 +1032,10 @@ public final class LevelSelectPanel extends JPanel {
     private void paintCornerPins(Graphics2D g) {
         double off = 10;
         double[][] pins = {
-            { mapRect.x + off, mapRect.y + off },
-            { mapRect.getMaxX() - off, mapRect.y + off },
-            { mapRect.x + off, mapRect.getMaxY() - off },
-            { mapRect.getMaxX() - off, mapRect.getMaxY() - off }
+                { mapRect.x + off, mapRect.y + off },
+                { mapRect.getMaxX() - off, mapRect.y + off },
+                { mapRect.x + off, mapRect.getMaxY() - off },
+                { mapRect.getMaxX() - off, mapRect.getMaxY() - off }
         };
         for (double[] p : pins) {
             g.setColor(new Color(0, 0, 0, 120));
@@ -1013,7 +1049,8 @@ public final class LevelSelectPanel extends JPanel {
         }
     }
 
-    // ================================================================== Dynamic level medallion nodes
+    // ================================================================== Dynamic
+    // level medallion nodes
     private void paintLevelNode(Graphics2D g, int idx, LevelData level) {
         LevelTheme theme = level.theme();
         boolean unlocked = progress.isUnlocked(level.number());
@@ -1068,7 +1105,8 @@ public final class LevelSelectPanel extends JPanel {
         g.setClip(oldClip);
 
         g.setStroke(Theme.STROKE_2);
-        g.setColor(unlocked ? (isFinal ? new Color(255, 236, 134) : Theme.alpha(theme.accentCore, 230)) : LOCKED_BORDER);
+        g.setColor(
+                unlocked ? (isFinal ? new Color(255, 236, 134) : Theme.alpha(theme.accentCore, 230)) : LOCKED_BORDER);
         g.draw(new Ellipse2D.Double(cx - r + 1.6, cy - r + 1.6, (r - 1.6) * 2, (r - 1.6) * 2));
         g.setStroke(new BasicStroke(2.1f));
         g.setColor(INK);
@@ -1142,7 +1180,8 @@ public final class LevelSelectPanel extends JPanel {
         g.draw(new Arc2D.Double(cx - 5, by - 8.6, 10, 14, 0, 180, Arc2D.OPEN));
 
         RoundRectangle2D body = new RoundRectangle2D.Double(bx, by, bw, bh, 4, 4);
-        g.setPaint(new GradientPaint(0, (float) by, new Color(222, 216, 208), 0, (float) (by + bh), new Color(148, 142, 134)));
+        g.setPaint(new GradientPaint(0, (float) by, new Color(222, 216, 208), 0, (float) (by + bh),
+                new Color(148, 142, 134)));
         g.fill(body);
         g.setStroke(Theme.STROKE_1);
         g.setColor(INK);
@@ -1152,7 +1191,8 @@ public final class LevelSelectPanel extends JPanel {
     }
 
     private void paintToast(Graphics2D g, int w, int h) {
-        if (toast.isEmpty() || toastAge > 2.6) return;
+        if (toast.isEmpty() || toastAge > 2.6)
+            return;
         double alpha = toastAge < 0.18 ? toastAge / 0.18
                 : (toastAge > 2.1 ? Math.max(0, 1 - (toastAge - 2.1) / 0.5) : 1);
         g.setFont(Theme.STATUS);
@@ -1177,7 +1217,10 @@ public final class LevelSelectPanel extends JPanel {
             double angle = -Math.PI / 2 + i * Math.PI / 5;
             double x = cx + Math.cos(angle) * rad;
             double y = cy + Math.sin(angle) * rad;
-            if (i == 0) p.moveTo(x, y); else p.lineTo(x, y);
+            if (i == 0)
+                p.moveTo(x, y);
+            else
+                p.lineTo(x, y);
         }
         p.closePath();
         return p;

@@ -28,8 +28,10 @@ import javax.swing.KeyStroke;
 import javax.swing.Timer;
 
 /**
- * Pop-up / overlay kemenangan (state {@link GameScreen#WIN}) yang tampil di atas {@link GamePanel}
- * saat pemain mencapai finish. Menyediakan tombol "Next Level", "Replay", dan "Pilih Level".
+ * Pop-up / overlay kemenangan (state {@link GameScreen#WIN}) yang tampil di
+ * atas {@link GamePanel}
+ * saat pemain mencapai finish. Menyediakan tombol "Next Level", "Replay", dan
+ * "Pilih Level".
  */
 public final class WinOverlayPanel extends JPanel {
     private static final Font UNLOCK_BADGE = Theme.tracked(Theme.font(Font.BOLD, 10.5f), 0.05f);
@@ -61,7 +63,8 @@ public final class WinOverlayPanel extends JPanel {
         levelSelectBtn = new UIButton("Pilih Level", null, UIButton.Style.SECONDARY, onLevelSelect);
         replayBtn = new UIButton("Replay", null, UIButton.Style.SECONDARY, onReplay);
         nextLevelBtn = new UIButton("Next Level", null, UIButton.Style.PRIMARY, () -> {
-            if (hasNext) onNextLevel.run();
+            if (hasNext)
+                onNextLevel.run();
         });
         buttons = List.of(levelSelectBtn, replayBtn, nextLevelBtn);
 
@@ -91,7 +94,8 @@ public final class WinOverlayPanel extends JPanel {
         }
         nextLevelBtn.setVisible(hasNext);
         setVisible(true);
-        if (!timer.isRunning()) timer.start();
+        if (!timer.isRunning())
+            timer.start();
         repaint();
     }
 
@@ -105,7 +109,10 @@ public final class WinOverlayPanel extends JPanel {
 
     private void installKeys(Runnable onNextLevel, Runnable onReplay, Runnable onLevelSelect) {
         bind("ENTER", () -> {
-            if (hasNext) onNextLevel.run(); else onReplay.run();
+            if (hasNext)
+                onNextLevel.run();
+            else
+                onReplay.run();
         });
         bind("R", onReplay);
         bind("ESCAPE", onLevelSelect);
@@ -116,7 +123,8 @@ public final class WinOverlayPanel extends JPanel {
         getActionMap().put("win_" + key, new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                if (isShowing() && progressT > 0.35) action.run();
+                if (isShowing() && progressT > 0.35)
+                    action.run();
             }
         });
     }
@@ -131,12 +139,14 @@ public final class WinOverlayPanel extends JPanel {
             @Override
             public void mouseDragged(MouseEvent e) {
                 updateHover(e.getPoint());
-                if (pressedButton != null) pressedButton.setPressed(pressedButton.contains(e.getPoint()));
+                if (pressedButton != null)
+                    pressedButton.setPressed(pressedButton.contains(e.getPoint()));
             }
 
             @Override
             public void mousePressed(MouseEvent e) {
-                if (progressT < 0.25) return;
+                if (progressT < 0.25)
+                    return;
                 UIButton b = hit(e.getPoint());
                 if (b != null) {
                     pressedButton = b;
@@ -150,13 +160,15 @@ public final class WinOverlayPanel extends JPanel {
                 pressedButton = null;
                 if (b != null) {
                     b.setPressed(false);
-                    if (b.contains(e.getPoint())) b.fire();
+                    if (b.contains(e.getPoint()))
+                        b.fire();
                 }
             }
 
             @Override
             public void mouseExited(MouseEvent e) {
-                for (UIButton b : buttons) b.setHovered(false);
+                for (UIButton b : buttons)
+                    b.setHovered(false);
                 setCursor(Cursor.getDefaultCursor());
             }
         };
@@ -166,14 +178,16 @@ public final class WinOverlayPanel extends JPanel {
 
     private UIButton hit(Point2D p) {
         for (UIButton b : buttons) {
-            if (b.contains(p)) return b;
+            if (b.contains(p))
+                return b;
         }
         return null;
     }
 
     private void updateHover(Point2D p) {
         UIButton top = progressT >= 0.25 ? hit(p) : null;
-        for (UIButton b : buttons) b.setHovered(b == top);
+        for (UIButton b : buttons)
+            b.setHovered(b == top);
         setCursor(top != null ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
     }
 
@@ -185,13 +199,15 @@ public final class WinOverlayPanel extends JPanel {
         if (age > SHOW_DELAY) {
             progressT = Math.min(1.0, progressT + dt / FADE_IN);
         }
-        for (UIButton b : buttons) b.update(dt);
+        for (UIButton b : buttons)
+            b.update(dt);
         repaint();
     }
 
     @Override
     protected void paintComponent(Graphics g0) {
-        if (level == null || progressT <= 0) return;
+        if (level == null || progressT <= 0)
+            return;
         Graphics2D g = (Graphics2D) g0.create();
         Theme.quality(g);
         int w = getWidth();
@@ -240,9 +256,10 @@ public final class WinOverlayPanel extends JPanel {
 
         Shape oldClip = cg.getClip();
         cg.clip(shape);
-        cg.setPaint(new RadialGradientPaint(new Point2D.Double(card.getCenterX(), card.y + 44), (float) (card.width * 0.62),
-                new float[] { 0f, 1f },
-                new Color[] { Theme.alpha(Theme.ACCENT, 52), Theme.alpha(Theme.ACCENT, 0) }));
+        cg.setPaint(
+                new RadialGradientPaint(new Point2D.Double(card.getCenterX(), card.y + 44), (float) (card.width * 0.62),
+                        new float[] { 0f, 1f },
+                        new Color[] { Theme.alpha(Theme.ACCENT, 52), Theme.alpha(Theme.ACCENT, 0) }));
         cg.fill(shape);
         cg.setPaint(new GradientPaint(0, (float) card.y, new Color(255, 255, 255, 26),
                 0, (float) (card.y + 78), new Color(255, 255, 255, 0)));
@@ -254,7 +271,8 @@ public final class WinOverlayPanel extends JPanel {
         cg.draw(shape);
         cg.setStroke(new BasicStroke(1.3f));
         cg.setColor(Theme.alpha(Theme.ACCENT, 130));
-        cg.draw(new RoundRectangle2D.Double(card.x + 1.5, card.y + 1.5, card.width - 3, card.height - 3, rad - 1.5, rad - 1.5));
+        cg.draw(new RoundRectangle2D.Double(card.x + 1.5, card.y + 1.5, card.width - 3, card.height - 3, rad - 1.5,
+                rad - 1.5));
 
         double cx = card.getCenterX();
         cg.setFont(Theme.META);
@@ -314,7 +332,8 @@ public final class WinOverlayPanel extends JPanel {
 
         // Kotak inset gelap membulat untuk statistik langkah vs rute terpendek BFS.
         double colY = starY + 56;
-        RoundRectangle2D statBox = new RoundRectangle2D.Double(card.x + pad, colY - 26, card.width - pad * 2, 66, 14, 14);
+        RoundRectangle2D statBox = new RoundRectangle2D.Double(card.x + pad, colY - 26, card.width - pad * 2, 66, 14,
+                14);
         cg.setColor(new Color(0, 0, 0, 92));
         cg.fill(statBox);
         cg.setStroke(new BasicStroke(1f));

@@ -10,11 +10,12 @@ import java.util.Queue;
 import java.util.Random;
 
 /**
- * Generates dynamic, guaranteed-solvable mazes with varied walls, braided paths,
+ * Generates dynamic, guaranteed-solvable mazes with varied walls, braided
+ * paths,
  * and randomized start/exit positions.
  */
 public final class MazeGenerator {
-    private static final int[][] DIRS = { {-1, 0}, {1, 0}, {0, -1}, {0, 1} };
+    private static final int[][] DIRS = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
     private static final Random RNG = new Random();
 
     public enum Preset {
@@ -35,15 +36,26 @@ public final class MazeGenerator {
             this.fixedDemo = fixedDemo;
         }
 
-        public boolean isFixedDemo() { return fixedDemo; }
-        public int rows() { return rows; }
-        public int cols() { return cols; }
+        public boolean isFixedDemo() {
+            return fixedDemo;
+        }
+
+        public int rows() {
+            return rows;
+        }
+
+        public int cols() {
+            return cols;
+        }
 
         @Override
-        public String toString() { return label; }
+        public String toString() {
+            return label;
+        }
     }
 
-    private MazeGenerator() {}
+    private MazeGenerator() {
+    }
 
     public static Maze create(Preset preset) {
         if (preset.isFixedDemo()) {
@@ -53,7 +65,8 @@ public final class MazeGenerator {
     }
 
     /**
-     * Builds an odd-dimension full-bleed maze with randomized corridors, controlled loops
+     * Builds an odd-dimension full-bleed maze with randomized corridors, controlled
+     * loops
      * (so BFS has meaningful junctions), and far-apart dynamic start & exit cells.
      */
     public static Maze generate(int height, int width) {
@@ -95,11 +108,13 @@ public final class MazeGenerator {
             }
         }
 
-        // Open ~16% of internal separating walls to create loops and alternate routes for BFS
+        // Open ~16% of internal separating walls to create loops and alternate routes
+        // for BFS
         List<int[]> removableWalls = new ArrayList<>();
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
-                if (grid[r][c] != '#') continue;
+                if (grid[r][c] != '#')
+                    continue;
                 boolean horizontalBridge = c > 0 && c + 1 < cols && grid[r][c - 1] == '.' && grid[r][c + 1] == '.';
                 boolean verticalBridge = r > 0 && r + 1 < rows && grid[r - 1][c] == '.' && grid[r + 1][c] == '.';
                 if (horizontalBridge ^ verticalBridge) {
@@ -134,7 +149,8 @@ public final class MazeGenerator {
     }
 
     /**
-     * Dynamically relocates the exit E to a different reachable open cell while keeping walls intact.
+     * Dynamically relocates the exit E to a different reachable open cell while
+     * keeping walls intact.
      */
     public static Maze relocateExit(Maze current) {
         char[][] grid = extractGrid(current);
@@ -186,7 +202,8 @@ public final class MazeGenerator {
         while (!q.isEmpty()) {
             Cell cur = q.poll();
             int d = dist.get(cur);
-            if (d > maxDist) maxDist = d;
+            if (d > maxDist)
+                maxDist = d;
             for (int[] dir : DIRS) {
                 int nr = cur.row() + dir[0];
                 int nc = cur.col() + dir[1];

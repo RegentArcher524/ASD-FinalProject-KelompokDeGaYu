@@ -27,9 +27,12 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Draws the maze board in a stylized semi-realistic look. Static terrain layers (textured floor,
- * ambient occlusion, cast wall shadows, start rune, themed 3D walls, and an emissive glow map) are
- * generated procedurally into cached {@link BufferedImage} layers and rebuilt only when the maze,
+ * Draws the maze board in a stylized semi-realistic look. Static terrain layers
+ * (textured floor,
+ * ambient occlusion, cast wall shadows, start rune, themed 3D walls, and an
+ * emissive glow map) are
+ * generated procedurally into cached {@link BufferedImage} layers and rebuilt
+ * only when the maze,
  * cell size, display scale or active {@link LevelTheme} changes.
  */
 public final class MazeRenderer {
@@ -67,7 +70,10 @@ public final class MazeRenderer {
     private float[] hintDashPattern;
 
     // ------------------------------------------------------------------ layout
-    /** Sizes cells so the maze fills ~90% of {@code area} while staying square and centred. */
+    /**
+     * Sizes cells so the maze fills ~90% of {@code area} while staying square and
+     * centred.
+     */
     public void layout(Rectangle2D area, Maze maze) {
         double byW = area.getWidth() * Theme.BOARD_FILL / maze.width();
         double byH = area.getHeight() * Theme.BOARD_FILL / maze.height();
@@ -76,21 +82,36 @@ public final class MazeRenderer {
         oy = Math.round(area.getCenterY() - maze.height() * cell / 2.0);
     }
 
-    /** Menandai apakah titik finish memakai visual peti harta karun (khusus level terakhir). */
+    /**
+     * Menandai apakah titik finish memakai visual peti harta karun (khusus level
+     * terakhir).
+     */
     public void setFinalLevelExit(boolean finalLevel) {
         this.finalLevelExit = finalLevel;
     }
 
-    public double cell() { return cell; }
-    public double originX() { return ox; }
-    public double originY() { return oy; }
+    public double cell() {
+        return cell;
+    }
+
+    public double originX() {
+        return ox;
+    }
+
+    public double originY() {
+        return oy;
+    }
 
     public Point2D.Double boardCenter(Maze maze) {
         return new Point2D.Double(ox + maze.width() * cell / 2.0, oy + maze.height() * cell / 2.0);
     }
 
-    // ------------------------------------------------------------------ transitions
-    /** Menghapus snapshot papan lama agar pergantian layar/zona tidak menampilkan warna sebelumnya. */
+    // ------------------------------------------------------------------
+    // transitions
+    /**
+     * Menghapus snapshot papan lama agar pergantian layar/zona tidak menampilkan
+     * warna sebelumnya.
+     */
     public void clearTransition() {
         prevFloor = null;
         prevWall = null;
@@ -126,7 +147,8 @@ public final class MazeRenderer {
 
     /** Old board fading out and gently scaling up behind the incoming one. */
     public void paintPrevious(Graphics2D g) {
-        if (prevFloor == null || transition >= 1) return;
+        if (prevFloor == null || transition >= 1)
+            return;
         double e = transitionProgress();
         Graphics2D pg = (Graphics2D) g.create();
         double cx = prevX + prevW / 2;
@@ -141,7 +163,8 @@ public final class MazeRenderer {
         pg.dispose();
     }
 
-    // ------------------------------------------------------------------ cached layers
+    // ------------------------------------------------------------------ cached
+    // layers
     public void paintFloor(Graphics2D g, Maze maze, double deviceScale) {
         ensureLayers(g.getDeviceConfiguration(), maze, deviceScale);
         drawLayer(g, floorLayer, maze);
@@ -162,7 +185,8 @@ public final class MazeRenderer {
         int scaleKey = (int) Math.round(scale * 100);
         if (maze == cachedMaze && cell == cachedCell && scaleKey == cachedScaleKey
                 && cachedThemeVersion == Theme.themeVersion()
-                && cachedFinalExit == finalLevelExit && floorLayer != null) return;
+                && cachedFinalExit == finalLevelExit && floorLayer != null)
+            return;
         cachedMaze = maze;
         cachedCell = cell;
         cachedScaleKey = scaleKey;
@@ -180,7 +204,8 @@ public final class MazeRenderer {
         LevelTheme theme = Theme.activeTheme();
         long seed = 31L * maze.width() + 17L * maze.height() + maze.start().hashCode() * 7L;
 
-        // 1. Pre-render lantai (tekstur bioma, AO, bayangan dinding lembut, rune start).
+        // 1. Pre-render lantai (tekstur bioma, AO, bayangan dinding lembut, rune
+        // start).
         floorLayer = newLayer(gc, w, h, scale);
         Graphics2D fg = floorLayer.createGraphics();
         Theme.quality(fg);
@@ -190,7 +215,8 @@ public final class MazeRenderer {
         fg.dispose();
         paintWallShadow(floorLayer, walls, scale, theme);
 
-        // 2. Pre-render dinding 3D sekaligus gabungkan (bake) pendaran statis agar tidak diblend ulang tiap frame.
+        // 2. Pre-render dinding 3D sekaligus gabungkan (bake) pendaran statis agar
+        // tidak diblend ulang tiap frame.
         wallLayer = newLayer(gc, w, h, scale);
         BufferedImage tempGlow = (theme != null) ? newLayer(gc, w, h, scale) : null;
         Graphics2D wg = wallLayer.createGraphics();
@@ -219,17 +245,22 @@ public final class MazeRenderer {
     }
 
     private static BufferedImage newLayer(GraphicsConfiguration gc, int w, int h, double scale) {
-        return Theme.compatibleImage(gc, (int) Math.ceil(w * scale), (int) Math.ceil(h * scale), Transparency.TRANSLUCENT);
+        return Theme.compatibleImage(gc, (int) Math.ceil(w * scale), (int) Math.ceil(h * scale),
+                Transparency.TRANSLUCENT);
     }
 
-    /** All wall cells merged into one solid silhouette so neighbouring walls read as one mass. */
+    /**
+     * All wall cells merged into one solid silhouette so neighbouring walls read as
+     * one mass.
+     */
     private static Area wallArea(Maze maze, int c) {
         Area area = new Area();
         for (int r = 0; r < maze.height(); r++) {
             int run = -1;
             for (int col = 0; col <= maze.width(); col++) {
                 boolean wall = col < maze.width() && !maze.open(new Cell(r, col));
-                if (wall && run < 0) run = col;
+                if (wall && run < 0)
+                    run = col;
                 if (!wall && run >= 0) {
                     area.add(new Area(new Rectangle2D.Double(run * c, r * c, (col - run) * c, c)));
                     run = -1;
@@ -259,9 +290,9 @@ public final class MazeRenderer {
                 (float) (Math.max(w, h) * 0.78),
                 new float[] { 0f, 0.65f, 1f },
                 new Color[] {
-                    Theme.mix(Theme.FLOOR_CENTER, Color.WHITE, 0.06),
-                    Theme.FLOOR_CENTER,
-                    Theme.FLOOR_EDGE
+                        Theme.mix(Theme.FLOOR_CENTER, Color.WHITE, 0.06),
+                        Theme.FLOOR_CENTER,
+                        Theme.FLOOR_EDGE
                 }));
         g.fill(base);
 
@@ -336,8 +367,10 @@ public final class MazeRenderer {
         }
         g.setStroke(new BasicStroke(1f));
         g.setColor(Theme.FLOOR_GRID);
-        for (int r = 1; r < maze.height(); r++) g.draw(new Line2D.Double(0, r * cell, w, r * cell));
-        for (int c = 1; c < maze.width(); c++) g.draw(new Line2D.Double(c * cell, 0, c * cell, h));
+        for (int r = 1; r < maze.height(); r++)
+            g.draw(new Line2D.Double(0, r * cell, w, r * cell));
+        for (int c = 1; c < maze.width(); c++)
+            g.draw(new Line2D.Double(c * cell, 0, c * cell, h));
     }
 
     private void paintSurfaceFloor(Graphics2D g, Maze maze, Random rng) {
@@ -354,7 +387,8 @@ public final class MazeRenderer {
             g.fill(new Ellipse2D.Double(bx - rx, by - ry, rx * 2, ry * 2));
         }
 
-        // Subtle warm earthen tile hints, embedded flat stepping stones, and gravel pebbles.
+        // Subtle warm earthen tile hints, embedded flat stepping stones, and gravel
+        // pebbles.
         for (int r = 0; r < maze.height(); r++) {
             for (int c = 0; c < maze.width(); c++) {
                 double x = c * cell;
@@ -410,7 +444,8 @@ public final class MazeRenderer {
     private void paintSurfaceBaseTufts(Graphics2D g, Maze maze, Random rng) {
         for (int r = 0; r < maze.height(); r++) {
             for (int c = 0; c < maze.width(); c++) {
-                if (isWall(maze, r, c)) continue;
+                if (isWall(maze, r, c))
+                    continue;
                 if (isWall(maze, r - 1, c)) {
                     int n = 2 + rng.nextInt(2);
                     for (int i = 0; i < n; i++) {
@@ -442,7 +477,8 @@ public final class MazeRenderer {
                 // Subtle top-left bevel catch-light on each cavern stone slab.
                 g.setStroke(new BasicStroke(0.9f));
                 g.setColor(new Color(176, 194, 220, 26));
-                g.draw(new Line2D.Double(x + gap + rad * 0.5, y + gap + 0.6, x + cell - gap - rad * 0.5, y + gap + 0.6));
+                g.draw(new Line2D.Double(x + gap + rad * 0.5, y + gap + 0.6, x + cell - gap - rad * 0.5,
+                        y + gap + 0.6));
                 g.setColor(new Color(6, 8, 12, 115));
                 g.draw(slab);
 
@@ -459,7 +495,8 @@ public final class MazeRenderer {
                     double ph = pw * 0.52;
                     double px = x + (cell - pw) * 0.5;
                     double py = y + (cell - ph) * 0.55;
-                    g.setPaint(new RadialGradientPaint(new Point2D.Double(px + pw * 0.42, py + ph * 0.4), (float) (pw * 0.6),
+                    g.setPaint(new RadialGradientPaint(new Point2D.Double(px + pw * 0.42, py + ph * 0.4),
+                            (float) (pw * 0.6),
                             new float[] { 0f, 1f },
                             new Color[] { new Color(108, 196, 255, 28), new Color(28, 52, 76, 8) }));
                     g.fill(new Ellipse2D.Double(px, py, pw, ph));
@@ -505,7 +542,8 @@ public final class MazeRenderer {
                 if (cell - inner * 2 >= 8) {
                     g.setStroke(new BasicStroke(0.85f));
                     g.setColor(new Color(150, 114, 218, alt ? 34 : 20));
-                    g.draw(new RoundRectangle2D.Double(x + inner, y + inner, cell - inner * 2, cell - inner * 2, 2.5, 2.5));
+                    g.draw(new RoundRectangle2D.Double(x + inner, y + inner, cell - inner * 2, cell - inner * 2, 2.5,
+                            2.5));
                     if (alt && cell >= 30) {
                         double cx = x + cell * 0.5;
                         double cy = y + cell * 0.5;
@@ -525,7 +563,8 @@ public final class MazeRenderer {
         // Faint glowing cyan inlaid dots at alternating tile corners.
         for (int r = 1; r < maze.height(); r++) {
             for (int c = 1; c < maze.width(); c++) {
-                if ((r + c) % 2 != 0) continue;
+                if ((r + c) % 2 != 0)
+                    continue;
                 double ix = c * cell;
                 double iy = r * cell;
                 double dr = Math.max(1.2, cell * 0.032);
@@ -540,7 +579,8 @@ public final class MazeRenderer {
     private void paintLavaFloor(Graphics2D g, Maze maze, Area walls, Random rng) {
         int w = maze.width() * cell;
         int h = maze.height() * cell;
-        // Glowing magma seam substrate peeking warmly between scorched basalt flagstones (brighter near edges).
+        // Glowing magma seam substrate peeking warmly between scorched basalt
+        // flagstones (brighter near edges).
         g.setPaint(new RadialGradientPaint(new Point2D.Double(w * 0.5, h * 0.5), (float) (Math.max(w, h) * 0.68),
                 new float[] { 0f, 0.68f, 1f },
                 new Color[] { new Color(76, 22, 10), new Color(128, 38, 12), new Color(218, 76, 20) }));
@@ -571,7 +611,8 @@ public final class MazeRenderer {
 
                 // Subtle ember micro-fissures inside select slabs.
                 if (rng.nextDouble() < 0.24) {
-                    drawCrack(g, x + cell * (0.20 + rng.nextDouble() * 0.60), y + cell * (0.20 + rng.nextDouble() * 0.60),
+                    drawCrack(g, x + cell * (0.20 + rng.nextDouble() * 0.60),
+                            y + cell * (0.20 + rng.nextDouble() * 0.60),
                             cell * (0.26 + rng.nextDouble() * 0.22), rng,
                             new Color(255, 92, 28, 72), new Color(255, 198, 78, 40), 0.85f);
                 }
@@ -601,7 +642,10 @@ public final class MazeRenderer {
         }
     }
 
-    /** Soft drop shadow: the wall silhouette offset down-right, then Gaussian-blurred. */
+    /**
+     * Soft drop shadow: the wall silhouette offset down-right, then
+     * Gaussian-blurred.
+     */
     private void paintWallShadow(BufferedImage target, Area walls, double scale, LevelTheme theme) {
         BufferedImage shadow = new BufferedImage(target.getWidth(), target.getHeight(), BufferedImage.TYPE_INT_ARGB);
         Graphics2D sg = shadow.createGraphics();
@@ -631,7 +675,8 @@ public final class MazeRenderer {
             k[i] = (float) Math.exp(-(x * x) / (2 * sigma * sigma));
             sum += k[i];
         }
-        for (int i = 0; i < size; i++) k[i] /= (float) sum;
+        for (int i = 0; i < size; i++)
+            k[i] /= (float) sum;
         ConvolveOp horizontal = new ConvolveOp(new Kernel(size, 1, k), ConvolveOp.EDGE_NO_OP, null);
         ConvolveOp vertical = new ConvolveOp(new Kernel(1, size, k), ConvolveOp.EDGE_NO_OP, null);
         return vertical.filter(horizontal.filter(src, null), null);
@@ -647,10 +692,12 @@ public final class MazeRenderer {
         Area top = new Area(walls);
         top.intersect(walls.createTransformedArea(AffineTransform.getTranslateInstance(0, -depth)));
 
-        // 1. Stylized extruded front faces (wherever the cell directly below is open or outside).
+        // 1. Stylized extruded front faces (wherever the cell directly below is open or
+        // outside).
         paintWallFrontFaces(g, glow, maze, depth, theme, rng);
 
-        // 2. Top face directional fill + per-theme procedural stylized detail clipped strictly to top.
+        // 2. Top face directional fill + per-theme procedural stylized detail clipped
+        // strictly to top.
         g.setPaint(new GradientPaint(0, 0, Theme.WALL_TOP_LIGHT, w * 0.65f, h, Theme.WALL_TOP_DARK));
         g.fill(top);
 
@@ -664,15 +711,18 @@ public final class MazeRenderer {
             paintCityWallTop(g, glow, maze, rng);
         } else if (theme == LevelTheme.LAVA_ZONE) {
             Shape oldGlowClip = glow != null ? glow.getClip() : null;
-            if (glow != null) glow.clip(top);
+            if (glow != null)
+                glow.clip(top);
             paintLavaWallTop(g, glow, maze, rng);
-            if (glow != null) glow.setClip(oldGlowClip);
+            if (glow != null)
+                glow.setClip(oldGlowClip);
         } else {
             paintClassicWallTop(g, maze, w, rng);
         }
         g.setClip(oldClip);
 
-        // 3. Soft inner bevel highlight facing upper-left light + crisp ledge lip along front fold.
+        // 3. Soft inner bevel highlight facing upper-left light + crisp ledge lip along
+        // front fold.
         double rim = Math.max(1.5, cell * 0.055);
         Area topRim = new Area(top);
         topRim.subtract(top.createTransformedArea(AffineTransform.getTranslateInstance(0, rim)));
@@ -689,31 +739,39 @@ public final class MazeRenderer {
         g.setColor(new Color(0, 0, 0, 52));
         g.fill(rightShade);
 
-        // Draped scalloped overhanging grass edge along exposed front lips on Surface levels.
+        // Draped scalloped overhanging grass edge along exposed front lips on Surface
+        // levels.
         if (theme == LevelTheme.SURFACE) {
             paintGrassOverhang(g, maze, depth, rng);
         } else {
             Area lip = new Area(top);
-            lip.subtract(top.createTransformedArea(AffineTransform.getTranslateInstance(0, -Math.max(1.4, cell * 0.028))));
+            lip.subtract(
+                    top.createTransformedArea(AffineTransform.getTranslateInstance(0, -Math.max(1.4, cell * 0.028))));
             g.setColor(theme == LevelTheme.LAVA_ZONE ? new Color(255, 162, 92, 72) : new Color(255, 255, 255, 42));
             g.fill(lip);
         }
 
-        // 4. Clean stylized cartoon-realistic contour outline so walls pop strongly off the floor.
-        g.setStroke(new BasicStroke((float) Theme.clamp(cell * 0.032, 1.3, 2.2), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        // 4. Clean stylized cartoon-realistic contour outline so walls pop strongly off
+        // the floor.
+        g.setStroke(new BasicStroke((float) Theme.clamp(cell * 0.032, 1.3, 2.2), BasicStroke.CAP_ROUND,
+                BasicStroke.JOIN_ROUND));
         g.setColor(Theme.WALL_OUTLINE);
         g.draw(walls);
     }
 
-    private void paintWallFrontFaces(Graphics2D g, Graphics2D glow, Maze maze, double depth, LevelTheme theme, Random rng) {
+    private void paintWallFrontFaces(Graphics2D g, Graphics2D glow, Maze maze, double depth, LevelTheme theme,
+            Random rng) {
         for (int r = 0; r < maze.height(); r++) {
             for (int c = 0; c < maze.width(); c++) {
-                if (!isWall(maze, r, c)) continue;
-                if (isWall(maze, r + 1, c)) continue;
+                if (!isWall(maze, r, c))
+                    continue;
+                if (isWall(maze, r + 1, c))
+                    continue;
                 double x = c * cell;
                 double y = (r + 1) * cell - depth;
                 Rectangle2D.Double face = new Rectangle2D.Double(x, y, cell, depth);
-                g.setPaint(new GradientPaint(0, (float) y, Theme.WALL_FACE_TOP, 0, (float) (y + depth), Theme.WALL_FACE_BOTTOM));
+                g.setPaint(new GradientPaint(0, (float) y, Theme.WALL_FACE_TOP, 0, (float) (y + depth),
+                        Theme.WALL_FACE_BOTTOM));
                 g.fill(face);
 
                 if (theme == LevelTheme.SURFACE) {
@@ -745,7 +803,8 @@ public final class MazeRenderer {
                     g.setColor(new Color(10, 12, 17, 130));
                     g.draw(new Line2D.Double(split, y, split - cell * 0.05, y + depth));
                 } else if (theme == LevelTheme.UNDERGROUND_CITY) {
-                    // Molded cornice shadow + faint neon conduit strip + alternating mini sconce lamp.
+                    // Molded cornice shadow + faint neon conduit strip + alternating mini sconce
+                    // lamp.
                     g.setColor(new Color(14, 8, 28, 130));
                     g.fill(new Rectangle2D.Double(x, y, cell, depth * 0.24));
                     double jx = x + cell * ((r % 2 == 0) ? 0.5 : 0.25);
@@ -764,8 +823,10 @@ public final class MazeRenderer {
                             float gr = (float) (cell * 0.58);
                             glow.setPaint(new RadialGradientPaint(new Point2D.Double(lx, stripY + depth * 0.35), gr,
                                     new float[] { 0f, 0.45f, 1f },
-                                    new Color[] { new Color(60, 242, 255, 76), new Color(60, 242, 255, 20), new Color(60, 242, 255, 0) }));
-                            glow.fill(new Ellipse2D.Double(lx - gr, stripY + depth * 0.35 - gr * 0.7, gr * 2, gr * 1.4));
+                                    new Color[] { new Color(60, 242, 255, 76), new Color(60, 242, 255, 20),
+                                            new Color(60, 242, 255, 0) }));
+                            glow.fill(
+                                    new Ellipse2D.Double(lx - gr, stripY + depth * 0.35 - gr * 0.7, gr * 2, gr * 1.4));
                         }
                     }
                 } else if (theme == LevelTheme.LAVA_ZONE) {
@@ -819,7 +880,8 @@ public final class MazeRenderer {
 
         for (int r = 0; r < maze.height(); r++) {
             for (int c = 0; c < maze.width(); c++) {
-                if (!isWall(maze, r, c)) continue;
+                if (!isWall(maze, r, c))
+                    continue;
                 double x = c * cell;
                 double y = r * cell;
                 double usableH = isWall(maze, r + 1, c) ? cell : cell * 0.70;
@@ -905,7 +967,8 @@ public final class MazeRenderer {
         double drop = Math.max(2.6, depth * 0.30);
         for (int r = 0; r < maze.height(); r++) {
             for (int c = 0; c < maze.width(); c++) {
-                if (!isWall(maze, r, c) || isWall(maze, r + 1, c)) continue;
+                if (!isWall(maze, r, c) || isWall(maze, r + 1, c))
+                    continue;
                 double x = c * cell;
                 double lipY = (r + 1) * cell - depth;
                 int lobes = Math.max(3, Math.min(5, cell / 18 + 2));
@@ -949,7 +1012,8 @@ public final class MazeRenderer {
             }
         }
 
-        // Stepped concentric plateau highlight suggesting terraced carved cave ceiling/rock.
+        // Stepped concentric plateau highlight suggesting terraced carved cave
+        // ceiling/rock.
         double step = Math.max(3, cell * 0.14);
         Area inner = new Area(top);
         inner.intersect(top.createTransformedArea(AffineTransform.getTranslateInstance(step, 0)));
@@ -965,13 +1029,16 @@ public final class MazeRenderer {
         // Organic branching fissures & occasional tiny blue cave crystal glints.
         for (int r = 0; r < maze.height(); r++) {
             for (int c = 0; c < maze.width(); c++) {
-                if (!isWall(maze, r, c)) continue;
+                if (!isWall(maze, r, c))
+                    continue;
                 double x = c * cell;
                 double y = r * cell;
                 if (rng.nextDouble() < 0.72) {
-                    drawCrack(g, x + cell * (0.18 + rng.nextDouble() * 0.64), y + cell * (0.14 + rng.nextDouble() * 0.52),
+                    drawCrack(g, x + cell * (0.18 + rng.nextDouble() * 0.64),
+                            y + cell * (0.14 + rng.nextDouble() * 0.52),
                             cell * (0.34 + rng.nextDouble() * 0.28), rng,
-                            new Color(10, 13, 19, 165), new Color(196, 210, 232, 54), (float) Math.max(1.0, cell * 0.022));
+                            new Color(10, 13, 19, 165), new Color(196, 210, 232, 54),
+                            (float) Math.max(1.0, cell * 0.022));
                 }
                 if (rng.nextDouble() < 0.17 && cell >= 24) {
                     double cx = x + cell * (0.24 + rng.nextDouble() * 0.52);
@@ -1016,7 +1083,8 @@ public final class MazeRenderer {
             double by = row2 * half;
             for (double bx = shift; bx < w; bx += cell) {
                 int tone = rng.nextInt(22) - 11;
-                RoundRectangle2D brick = new RoundRectangle2D.Double(bx + 1.4, by + 1.4, cell - 2.8, half - 2.8, 3.2, 3.2);
+                RoundRectangle2D brick = new RoundRectangle2D.Double(bx + 1.4, by + 1.4, cell - 2.8, half - 2.8, 3.2,
+                        3.2);
                 Color hi = shiftColor(new Color(118, 92, 164, 110), tone);
                 Color lo = shiftColor(new Color(44, 30, 76, 130), tone);
                 g.setPaint(new GradientPaint((float) bx, (float) by, hi, (float) bx, (float) (by + half), lo));
@@ -1038,11 +1106,14 @@ public final class MazeRenderer {
             }
         }
 
-        // Subtle luminous neon cyan inlaid conduit lines threading through the ancient masonry.
-        g.setStroke(new BasicStroke((float) Math.max(1.1, cell * 0.026), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        // Subtle luminous neon cyan inlaid conduit lines threading through the ancient
+        // masonry.
+        g.setStroke(
+                new BasicStroke((float) Math.max(1.1, cell * 0.026), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         for (int r = 0; r < maze.height(); r++) {
             for (int c = 0; c < maze.width(); c++) {
-                if (!isWall(maze, r, c)) continue;
+                if (!isWall(maze, r, c))
+                    continue;
                 double cx = (c + 0.5) * cell;
                 double cy = (r + (isWall(maze, r + 1, c) ? 0.5 : 0.36)) * cell;
                 boolean drew = false;
@@ -1081,11 +1152,13 @@ public final class MazeRenderer {
         g.setStroke(new BasicStroke((float) Math.max(3.2, cell * 0.08), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.setColor(new Color(40, 224, 248, 34));
         g.draw(line);
-        g.setStroke(new BasicStroke((float) Math.max(1.1, cell * 0.025), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setStroke(
+                new BasicStroke((float) Math.max(1.1, cell * 0.025), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.setColor(new Color(118, 246, 255, 118));
         g.draw(line);
         if (glow != null) {
-            glow.setStroke(new BasicStroke((float) Math.max(4.5, cell * 0.13), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            glow.setStroke(
+                    new BasicStroke((float) Math.max(4.5, cell * 0.13), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             glow.setColor(new Color(60, 242, 255, 42));
             glow.draw(line);
         }
@@ -1094,13 +1167,15 @@ public final class MazeRenderer {
     private void paintLavaWallTop(Graphics2D g, Graphics2D glow, Maze maze, Random rng) {
         int w = maze.width() * cell;
         double half = cell / 2.0;
-        // Chiseled glossy dark obsidian plates with crisp angled volcanic glass speculars.
+        // Chiseled glossy dark obsidian plates with crisp angled volcanic glass
+        // speculars.
         for (int row2 = 0; row2 < maze.height() * 2; row2++) {
             double shift = (row2 % 2 == 0) ? 0 : -half;
             double by = row2 * half;
             for (double bx = shift; bx < w; bx += cell) {
                 int tone = rng.nextInt(24) - 12;
-                RoundRectangle2D plate = new RoundRectangle2D.Double(bx + 1.2, by + 1.2, cell - 2.4, half - 2.4, 3.0, 3.0);
+                RoundRectangle2D plate = new RoundRectangle2D.Double(bx + 1.2, by + 1.2, cell - 2.4, half - 2.4, 3.0,
+                        3.0);
                 g.setPaint(new GradientPaint((float) bx, (float) by,
                         shiftColor(new Color(98, 78, 86, 110), tone),
                         (float) (bx + cell), (float) (by + half),
@@ -1123,10 +1198,12 @@ public final class MazeRenderer {
             }
         }
 
-        // Organic meandering magma fissures spanning across neighboring obsidian blocks.
+        // Organic meandering magma fissures spanning across neighboring obsidian
+        // blocks.
         for (int r = 0; r < maze.height(); r++) {
             for (int c = 0; c < maze.width(); c++) {
-                if (!isWall(maze, r, c)) continue;
+                if (!isWall(maze, r, c))
+                    continue;
                 double x = c * cell;
                 double y = r * cell;
                 double roll = rng.nextDouble();
@@ -1219,12 +1296,14 @@ public final class MazeRenderer {
         int specks = Math.max(5, cell * cell / 52);
         for (int r = 0; r < maze.height(); r++) {
             for (int c = 0; c < maze.width(); c++) {
-                if (!isWall(maze, r, c)) continue;
+                if (!isWall(maze, r, c))
+                    continue;
                 for (int i = 0; i < specks; i++) {
                     double sx = c * cell + rng.nextDouble() * cell;
                     double sy = r * cell + rng.nextDouble() * cell;
                     double s = 0.8 + rng.nextDouble() * 1.4;
-                    g.setColor(rng.nextBoolean() ? new Color(255, 255, 255, lightAlpha) : new Color(0, 0, 0, darkAlpha));
+                    g.setColor(
+                            rng.nextBoolean() ? new Color(255, 255, 255, lightAlpha) : new Color(0, 0, 0, darkAlpha));
                     g.fill(new Ellipse2D.Double(sx, sy, s, s));
                 }
             }
@@ -1267,7 +1346,8 @@ public final class MazeRenderer {
                 c.getAlpha());
     }
 
-    // ------------------------------------------------------------------ cached themed exit door / treasure chest
+    // ------------------------------------------------------------------ cached
+    // themed exit door / treasure chest
     private void buildExitSprites(GraphicsConfiguration gc, LevelTheme theme, double scale) {
         exitDoorSize = Math.max(18, (int) Math.ceil(cell * (finalLevelExit ? 1.18 : 1.12)));
         exitGlowSize = Math.max(32, (int) Math.ceil(cell * (finalLevelExit ? 2.55 : 2.2)));
@@ -1300,8 +1380,10 @@ public final class MazeRenderer {
     }
 
     /**
-     * Menggambar peti harta karun bergaya cartoon realistis (tertutup berkilau di papan level terakhir,
-     * atau terbuka penuh koin & 4 permata zona di layar {@link EndingPanel}). Dipanggil sekali saat cache.
+     * Menggambar peti harta karun bergaya cartoon realistis (tertutup berkilau di
+     * papan level terakhir,
+     * atau terbuka penuh koin & 4 permata zona di layar {@link EndingPanel}).
+     * Dipanggil sekali saat cache.
      */
     static void paintTreasureChest(Graphics2D g, double cx, double cy, double s, boolean open) {
         float sw = (float) Theme.clamp(s * 0.028, 1.0, 2.8);
@@ -1338,7 +1420,8 @@ public final class MazeRenderer {
             double lidH = s * 0.34;
             double lx = cx - lidW * 0.5;
             double ly = by - lidH + s * 0.05;
-            RoundRectangle2D.Double lidOuter = new RoundRectangle2D.Double(lx, ly, lidW, lidH, lidW * 0.24, lidH * 0.78);
+            RoundRectangle2D.Double lidOuter = new RoundRectangle2D.Double(lx, ly, lidW, lidH, lidW * 0.24,
+                    lidH * 0.78);
             g.setPaint(new GradientPaint(0, (float) ly, woodMid, 0, (float) (ly + lidH), new Color(46, 23, 9)));
             g.fill(lidOuter);
 
@@ -1358,18 +1441,19 @@ public final class MazeRenderer {
 
             // Tumpukan koin emas meluap keluar dari peti.
             double[][] coins = {
-                { -0.32, -0.02, 0.11 }, { -0.20, -0.08, 0.12 }, { -0.07, -0.13, 0.13 },
-                { 0.07, -0.12, 0.13 }, { 0.21, -0.07, 0.12 }, { 0.32, -0.01, 0.10 },
-                { -0.26, 0.03, 0.11 }, { -0.13, -0.02, 0.12 }, { 0.0, -0.05, 0.13 },
-                { 0.14, -0.02, 0.12 }, { 0.26, 0.03, 0.11 }
+                    { -0.32, -0.02, 0.11 }, { -0.20, -0.08, 0.12 }, { -0.07, -0.13, 0.13 },
+                    { 0.07, -0.12, 0.13 }, { 0.21, -0.07, 0.12 }, { 0.32, -0.01, 0.10 },
+                    { -0.26, 0.03, 0.11 }, { -0.13, -0.02, 0.12 }, { 0.0, -0.05, 0.13 },
+                    { 0.14, -0.02, 0.12 }, { 0.26, 0.03, 0.11 }
             };
             for (double[] c : coins) {
                 double mx = cx + c[0] * bw;
                 double my = by + c[1] * s;
                 double mr = c[2] * s;
                 Ellipse2D.Double coin = new Ellipse2D.Double(mx - mr, my - mr * 0.72, mr * 2, mr * 1.44);
-                g.setPaint(new RadialGradientPaint(new Point2D.Double(mx - mr * 0.25, my - mr * 0.25), (float) (mr * 1.3),
-                        new float[] { 0f, 0.6f, 1f }, new Color[] { goldBright, goldMid, goldDeep }));
+                g.setPaint(
+                        new RadialGradientPaint(new Point2D.Double(mx - mr * 0.25, my - mr * 0.25), (float) (mr * 1.3),
+                                new float[] { 0f, 0.6f, 1f }, new Color[] { goldBright, goldMid, goldDeep }));
                 g.fill(coin);
                 g.setStroke(new BasicStroke(Math.max(0.8f, sw * 0.48f)));
                 g.setColor(new Color(108, 62, 8, 210));
@@ -1417,7 +1501,8 @@ public final class MazeRenderer {
             double lx = cx - lidW * 0.5;
             double ly = by - lidH + s * 0.04;
             RoundRectangle2D.Double lid = new RoundRectangle2D.Double(lx, ly, lidW, lidH, lidW * 0.28, lidH * 0.85);
-            g.setPaint(new GradientPaint(0, (float) ly, Theme.mix(woodLight, Color.WHITE, 0.14), 0, (float) (ly + lidH), woodMid));
+            g.setPaint(new GradientPaint(0, (float) ly, Theme.mix(woodLight, Color.WHITE, 0.14), 0, (float) (ly + lidH),
+                    woodMid));
             g.fill(lid);
             old = g.getClip();
             g.clip(lid);
@@ -1426,7 +1511,8 @@ public final class MazeRenderer {
             g.setPaint(new GradientPaint(0, (float) ly, goldBright, 0, (float) (ly + lidH), goldDeep));
             g.fill(new Rectangle2D.Double(s1, ly, strapW, lidH));
             g.fill(new Rectangle2D.Double(s2, ly, strapW, lidH));
-            g.fill(new Rectangle2D.Double(lx, ly + lidH - Math.max(2.5, lidH * 0.22), lidW, Math.max(2.5, lidH * 0.22)));
+            g.fill(new Rectangle2D.Double(lx, ly + lidH - Math.max(2.5, lidH * 0.22), lidW,
+                    Math.max(2.5, lidH * 0.22)));
             g.setColor(ink);
             g.setStroke(new BasicStroke(Math.max(0.8f, sw * 0.48f)));
             g.draw(new Line2D.Double(s1, ly, s1, ly + lidH));
@@ -1439,7 +1525,8 @@ public final class MazeRenderer {
             g.draw(lid);
 
             // Celah cahaya emas tipis di bibir tutup peti.
-            g.setStroke(new BasicStroke((float) Math.max(1.3, s * 0.032), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.setStroke(
+                    new BasicStroke((float) Math.max(1.3, s * 0.032), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             g.setColor(new Color(255, 246, 178, 240));
             g.draw(new Line2D.Double(bx + s * 0.05, by + s * 0.015, bx + bw - s * 0.05, by + s * 0.015));
         }
@@ -1512,7 +1599,7 @@ public final class MazeRenderer {
         g.fill(new Ellipse2D.Double(cx - fw * 0.60, baseY - s * 0.05, fw * 1.20, s * 0.18));
         Color spill = theme == LevelTheme.SURFACE ? new Color(205, 255, 132, 82)
                 : theme == LevelTheme.LAVA_ZONE ? new Color(255, 186, 72, 108)
-                : Theme.alpha(Theme.ACCENT, 88);
+                        : Theme.alpha(Theme.ACCENT, 88);
         g.setPaint(new RadialGradientPaint(new Point2D.Double(cx, baseY + s * 0.04), (float) (fw * 0.62),
                 new float[] { 0f, 1f }, new Color[] { spill, Theme.alpha(spill, 0) }));
         g.fill(new Ellipse2D.Double(cx - fw * 0.62, baseY - s * 0.08, fw * 1.24, s * 0.28));
@@ -1527,7 +1614,8 @@ public final class MazeRenderer {
 
         if (theme == LevelTheme.SURFACE) {
             // Gerbang lengkung batu berlumut + daun pintu kayu ganda berengsel besi.
-            g.setPaint(new GradientPaint(0, (float) fy, new Color(168, 172, 158), 0, (float) baseY, new Color(92, 96, 86)));
+            g.setPaint(new GradientPaint(0, (float) fy, new Color(168, 172, 158), 0, (float) baseY,
+                    new Color(92, 96, 86)));
             g.fill(outerArch);
             Shape old = g.getClip();
             g.clip(outerArch);
@@ -1545,7 +1633,8 @@ public final class MazeRenderer {
             g.setClip(old);
 
             // Daun pintu kayu hangat + celah cahaya hangat di tengah.
-            g.setPaint(new GradientPaint(0, (float) iy, new Color(176, 114, 58), 0, (float) (iy + ih), new Color(96, 56, 24)));
+            g.setPaint(new GradientPaint(0, (float) iy, new Color(176, 114, 58), 0, (float) (iy + ih),
+                    new Color(96, 56, 24)));
             g.fill(innerArch);
             old = g.getClip();
             g.clip(innerArch);
@@ -1569,10 +1658,13 @@ public final class MazeRenderer {
             g.fill(new Ellipse2D.Double(cx - iw * 0.17 - hr, iy + ih * 0.55 - hr, hr * 2, hr * 2));
             g.fill(new Ellipse2D.Double(cx + iw * 0.17 - hr, iy + ih * 0.55 - hr, hr * 2, hr * 2));
         } else if (theme == LevelTheme.UNDERGROUND) {
-            // Pintu gua berbingkai batu pahat & balok kayu tambang + jendela bercahaya biru kristal.
-            g.setPaint(new GradientPaint(0, (float) fy, new Color(118, 128, 146), 0, (float) baseY, new Color(50, 56, 68)));
+            // Pintu gua berbingkai batu pahat & balok kayu tambang + jendela bercahaya biru
+            // kristal.
+            g.setPaint(new GradientPaint(0, (float) fy, new Color(118, 128, 146), 0, (float) baseY,
+                    new Color(50, 56, 68)));
             g.fill(outerArch);
-            g.setPaint(new GradientPaint(0, (float) iy, new Color(76, 58, 44), 0, (float) (iy + ih), new Color(40, 30, 22)));
+            g.setPaint(new GradientPaint(0, (float) iy, new Color(76, 58, 44), 0, (float) (iy + ih),
+                    new Color(40, 30, 22)));
             g.fill(innerArch);
 
             // Balok kusen kayu kokoh di kiri, kanan, dan atas.
@@ -1599,12 +1691,16 @@ public final class MazeRenderer {
             g.setColor(new Color(224, 247, 255));
             g.fill(new Ellipse2D.Double(cx - lr, iy + ih * 0.11 - lr, lr * 2, lr * 2));
         } else if (theme == LevelTheme.UNDERGROUND_CITY) {
-            // Gerbang kuil kuno-neon ungu indigo dengan pintu geser bercelah cyan berpendar.
+            // Gerbang kuil kuno-neon ungu indigo dengan pintu geser bercelah cyan
+            // berpendar.
             RoundRectangle2D.Double frame = new RoundRectangle2D.Double(fx, fy, fw, fh, fw * 0.26, fw * 0.26);
-            g.setPaint(new GradientPaint(0, (float) fy, new Color(128, 100, 178), 0, (float) baseY, new Color(46, 32, 80)));
+            g.setPaint(new GradientPaint(0, (float) fy, new Color(128, 100, 178), 0, (float) baseY,
+                    new Color(46, 32, 80)));
             g.fill(frame);
-            RoundRectangle2D.Double door = new RoundRectangle2D.Double(ix, iy + s * 0.02, iw, ih - s * 0.02, iw * 0.16, iw * 0.16);
-            g.setPaint(new GradientPaint(0, (float) iy, new Color(42, 34, 72), 0, (float) (iy + ih), new Color(18, 14, 38)));
+            RoundRectangle2D.Double door = new RoundRectangle2D.Double(ix, iy + s * 0.02, iw, ih - s * 0.02, iw * 0.16,
+                    iw * 0.16);
+            g.setPaint(new GradientPaint(0, (float) iy, new Color(42, 34, 72), 0, (float) (iy + ih),
+                    new Color(18, 14, 38)));
             g.fill(door);
 
             // Trim neon cyan di bingkai & garis vertikal bercahaya di celah pintu geser.
@@ -1619,7 +1715,8 @@ public final class MazeRenderer {
             g.draw(new Line2D.Double(cx, door.y + 2, cx, door.getMaxY() - 2));
 
             // Panel ukiran chevron neon tipis pada daun kiri/kanan.
-            g.setStroke(new BasicStroke((float) Math.max(1.0, s * 0.024), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.setStroke(
+                    new BasicStroke((float) Math.max(1.0, s * 0.024), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             g.setColor(new Color(126, 246, 255, 170));
             double midY = door.getCenterY();
             g.draw(new Line2D.Double(ix + iw * 0.18, midY - ih * 0.14, ix + iw * 0.34, midY));
@@ -1641,11 +1738,14 @@ public final class MazeRenderer {
             g.setStroke(outline);
             g.setColor(ink);
             g.draw(frame);
-            paintDoorStep(g, cx, baseY, fw * 1.08, Math.max(3, s * 0.095), new Color(118, 92, 168), new Color(40, 26, 70), outline, ink);
+            paintDoorStep(g, cx, baseY, fw * 1.08, Math.max(3, s * 0.095), new Color(118, 92, 168),
+                    new Color(40, 26, 70), outline, ink);
             return;
         } else if (theme == LevelTheme.LAVA_ZONE) {
-            // Portal lengkung obsidian gelap retak bara yang terbuka ke cahaya emas-magma menyala.
-            g.setPaint(new GradientPaint(0, (float) fy, new Color(88, 68, 74), 0, (float) baseY, new Color(28, 16, 18)));
+            // Portal lengkung obsidian gelap retak bara yang terbuka ke cahaya emas-magma
+            // menyala.
+            g.setPaint(
+                    new GradientPaint(0, (float) fy, new Color(88, 68, 74), 0, (float) baseY, new Color(28, 16, 18)));
             g.fill(outerArch);
             Shape old = g.getClip();
             g.clip(outerArch);
@@ -1660,14 +1760,15 @@ public final class MazeRenderer {
             g.setPaint(new RadialGradientPaint(new Point2D.Double(cx, iy + ih * 0.54), (float) (ih * 0.68),
                     new float[] { 0f, 0.48f, 0.85f, 1f },
                     new Color[] { new Color(255, 250, 220), new Color(255, 198, 72),
-                        new Color(255, 92, 24), new Color(138, 22, 10) }));
+                            new Color(255, 92, 24), new Color(138, 22, 10) }));
             g.fill(innerArch);
             g.setStroke(new BasicStroke(Math.max(1.1f, sw * 0.65f)));
             g.setColor(new Color(255, 224, 128, 225));
             g.draw(innerArch);
         } else {
             // Mode bebas / klasik: gerbang batu kuno berpendar cyan terang.
-            g.setPaint(new GradientPaint(0, (float) fy, new Color(134, 150, 174), 0, (float) baseY, new Color(48, 58, 76)));
+            g.setPaint(new GradientPaint(0, (float) fy, new Color(134, 150, 174), 0, (float) baseY,
+                    new Color(48, 58, 76)));
             g.fill(outerArch);
             g.setPaint(new RadialGradientPaint(new Point2D.Double(cx, iy + ih * 0.55), (float) (ih * 0.7),
                     new float[] { 0f, 0.55f, 1f },
@@ -1699,7 +1800,8 @@ public final class MazeRenderer {
 
     private static void paintDoorStep(Graphics2D g, double cx, double baseY, double w, double h,
             Color top, Color bot, BasicStroke outline, Color ink) {
-        RoundRectangle2D.Double step = new RoundRectangle2D.Double(cx - w * 0.5, baseY - h * 0.55, w, h, h * 0.55, h * 0.55);
+        RoundRectangle2D.Double step = new RoundRectangle2D.Double(cx - w * 0.5, baseY - h * 0.55, w, h, h * 0.55,
+                h * 0.55);
         g.setPaint(new GradientPaint(0, (float) step.y, top, 0, (float) step.getMaxY(), bot));
         g.fill(step);
         g.setStroke(outline);
@@ -1708,7 +1810,8 @@ public final class MazeRenderer {
     }
 
     public void paintExit(Graphics2D g, Cell exit, double t) {
-        if (exitDoorSprite == null) return;
+        if (exitDoorSprite == null)
+            return;
         double cx = ox + (exit.col() + 0.5) * cell;
         double cy = oy + (exit.row() + 0.5) * cell;
         double pulse = 0.68 + 0.32 * (0.5 + 0.5 * Math.sin(t * 2.4));
@@ -1722,7 +1825,8 @@ public final class MazeRenderer {
     }
 
     private void ensureHintStrokes() {
-        if (hintStrokeCell == cell) return;
+        if (hintStrokeCell == cell)
+            return;
         hintStrokeCell = cell;
         int cap = BasicStroke.CAP_ROUND;
         int join = BasicStroke.JOIN_ROUND;
@@ -1736,11 +1840,13 @@ public final class MazeRenderer {
     }
 
     /**
-     * BFS route drawn as an amber light line. {@code revealed} is how many cells (fractional)
+     * BFS route drawn as an amber light line. {@code revealed} is how many cells
+     * (fractional)
      * have appeared so far; {@code alpha} handles the fade-out.
      */
     public void paintHint(Graphics2D g, List<Cell> path, double revealed, double alpha, double t) {
-        if (path == null || path.size() < 2 || alpha <= 0) return;
+        if (path == null || path.size() < 2 || alpha <= 0)
+            return;
         ensureHintStrokes();
         int last = path.size() - 1;
         double shown = Math.min(revealed, last);
@@ -1781,7 +1887,8 @@ public final class MazeRenderer {
 
         double period = hintDash * 4.2;
         float phase = (float) (period - (t * cell * 1.4) % period);
-        g.setStroke(new BasicStroke(hintDashStrokeW, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1, hintDashPattern, phase));
+        g.setStroke(new BasicStroke(hintDashStrokeW, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1, hintDashPattern,
+                phase));
         g.setColor(HINT_CORE);
         g.setComposite(Theme.alphaComposite(0.75 * alpha));
         g.draw(hintLine);
@@ -1805,11 +1912,13 @@ public final class MazeRenderer {
     }
 
     /**
-     * Jejak langkah pemain di-cache ke {@link BufferedImage} dan hanya digambar ulang saat
+     * Jejak langkah pemain di-cache ke {@link BufferedImage} dan hanya digambar
+     * ulang saat
      * pemain benar-benar berpindah sel atau reset.
      */
     public void paintTrail(Graphics2D g, List<Cell> trail, java.util.Set<Cell> visited) {
-        if (cachedMaze == null || trail == null || trail.isEmpty()) return;
+        if (cachedMaze == null || trail == null || trail.isEmpty())
+            return;
         int tSize = trail.size();
         int vSize = visited == null ? 0 : visited.size();
         Cell head = trail.get(tSize - 1);
@@ -1823,7 +1932,8 @@ public final class MazeRenderer {
 
         int boardW = cachedMaze.width() * cell;
         int boardH = cachedMaze.height() * cell;
-        if (trailLayer == null || tSize != cachedTrailSize || vSize != cachedVisitedSize || !head.equals(cachedTrailHead)) {
+        if (trailLayer == null || tSize != cachedTrailSize || vSize != cachedVisitedSize
+                || !head.equals(cachedTrailHead)) {
             cachedTrailSize = tSize;
             cachedVisitedSize = vSize;
             cachedTrailHead = head;
@@ -1845,7 +1955,8 @@ public final class MazeRenderer {
         g.setColor(Theme.alpha(Theme.TEXT_MUTED, 95));
         if (visited != null) {
             for (Cell c : visited) {
-                if (onTrail.contains(c)) continue;
+                if (onTrail.contains(c))
+                    continue;
                 double px = (c.col() + 0.5) * cell;
                 double py = (c.row() + 0.5) * cell;
                 g.draw(new Line2D.Double(px - x, py - x, px + x, py + x));
@@ -1881,6 +1992,11 @@ public final class MazeRenderer {
         }
     }
 
-    private double centerX(Cell c) { return ox + (c.col() + 0.5) * cell; }
-    private double centerY(Cell c) { return oy + (c.row() + 0.5) * cell; }
+    private double centerX(Cell c) {
+        return ox + (c.col() + 0.5) * cell;
+    }
+
+    private double centerY(Cell c) {
+        return oy + (c.row() + 0.5) * cell;
+    }
 }

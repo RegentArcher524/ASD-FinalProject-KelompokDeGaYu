@@ -11,7 +11,6 @@ public final class MazeApp {
     private MazeApp() {
     }
 
-
     public static void main(String[] args) {
         // Crisp text on platforms that honour it.
         System.setProperty("awt.useSystemAAFontSettings", "on");

@@ -20,10 +20,14 @@ import java.util.Deque;
 import java.util.Iterator;
 
 /**
- * Representasi visual karakter petualang bergaya cartoon realistis dengan 4 arah hadap
- * (atas, bawah, kiri, kanan), animasi langkah, napas idle ringan, ransel, dan topi penjelajah.
- * Seluruh frame sprite (4 arah x 3 pose langkah) dan halo cahaya di-cache ke {@link BufferedImage}
- * sehingga render per frame hanya berupa blit gambar tanpa alokasi objek berulang.
+ * Representasi visual karakter petualang bergaya cartoon realistis dengan 4
+ * arah hadap
+ * (atas, bawah, kiri, kanan), animasi langkah, napas idle ringan, ransel, dan
+ * topi penjelajah.
+ * Seluruh frame sprite (4 arah x 3 pose langkah) dan halo cahaya di-cache ke
+ * {@link BufferedImage}
+ * sehingga render per frame hanya berupa blit gambar tanpa alokasi objek
+ * berulang.
  */
 public final class Player {
     private static final int DIR_DOWN = 0;
@@ -31,7 +35,8 @@ public final class Player {
     private static final int DIR_LEFT = 2;
     private static final int DIR_RIGHT = 3;
 
-    // Palet warna konstan karakter petualang (syal & pita topi mengikuti Theme.ACCENT).
+    // Palet warna konstan karakter petualang (syal & pita topi mengikuti
+    // Theme.ACCENT).
     private static final Color OUTLINE = new Color(34, 21, 14, 232);
     private static final Color SHADOW = new Color(0, 0, 0, 108);
     private static final Color SKIN_LIGHT = new Color(255, 224, 194);
@@ -73,7 +78,8 @@ public final class Player {
     private final Point2D.Double centerBuf = new Point2D.Double();
     private final Ellipse2D.Double ovalBuf = new Ellipse2D.Double();
 
-    // Cache sprite petualang [4 arah][3 pose: idle, langkah kiri, langkah kanan] + cahaya lentera.
+    // Cache sprite petualang [4 arah][3 pose: idle, langkah kiri, langkah kanan] +
+    // cahaya lentera.
     private final BufferedImage[][] sprites = new BufferedImage[4][3];
     private BufferedImage lightSprite;
     private int cachedCell = -1;
@@ -91,7 +97,9 @@ public final class Player {
         dust.clear();
     }
 
-    /** Memulai gerak halus ke {@code cell} sekaligus mengarahkan hadap petualang. */
+    /**
+     * Memulai gerak halus ke {@code cell} sekaligus mengarahkan hadap petualang.
+     */
     public void moveTo(Cell cell) {
         updateFacing(cell.row() - (int) Math.round(toRow), cell.col() - (int) Math.round(toCol));
         fromRow = row;
@@ -111,10 +119,14 @@ public final class Player {
     }
 
     private void updateFacing(int dr, int dc) {
-        if (dr < 0) facing = DIR_UP;
-        else if (dr > 0) facing = DIR_DOWN;
-        else if (dc < 0) facing = DIR_LEFT;
-        else if (dc > 0) facing = DIR_RIGHT;
+        if (dr < 0)
+            facing = DIR_UP;
+        else if (dr > 0)
+            facing = DIR_DOWN;
+        else if (dc < 0)
+            facing = DIR_LEFT;
+        else if (dc > 0)
+            facing = DIR_RIGHT;
     }
 
     public boolean isMoving() {
@@ -144,7 +156,8 @@ public final class Player {
         while (it.hasNext()) {
             double[] p = it.next();
             p[2] += dt;
-            if (p[2] >= 0.30) it.remove();
+            if (p[2] >= 0.30)
+                it.remove();
         }
     }
 
@@ -159,7 +172,10 @@ public final class Player {
         return bumpT < 1 ? 1 - bumpT : 0;
     }
 
-    /** Memancarkan cahaya lentera lembut dari sprite yang sudah di-cache (di bawah dinding). */
+    /**
+     * Memancarkan cahaya lentera lembut dari sprite yang sudah di-cache (di bawah
+     * dinding).
+     */
     public void paintLight(Graphics2D g, double ox, double oy, double cell) {
         int c = Math.max(8, (int) Math.round(cell));
         double scale = Math.max(1.0, g.getTransform().getScaleX());
@@ -174,7 +190,10 @@ public final class Player {
         g.setComposite(old);
     }
 
-    /** Menggambar jejak debu langkah ringan + sprite petualang sesuai arah gerak & pose. */
+    /**
+     * Menggambar jejak debu langkah ringan + sprite petualang sesuai arah gerak &
+     * pose.
+     */
     public void paint(Graphics2D g, double ox, double oy, double cell) {
         int c = Math.max(8, (int) Math.round(cell));
         double scale = Math.max(1.0, g.getTransform().getScaleX());
@@ -211,7 +230,8 @@ public final class Player {
         g.drawImage(sprites[facing][frame], dx, dy, dw, dh, null);
     }
 
-    // ================================================================== sprite cache
+    // ================================================================== sprite
+    // cache
     private void ensureCache(GraphicsConfiguration gc, int cell, double scale) {
         int scaleKey = (int) Math.round(scale * 100);
         if (cell == cachedCell && scaleKey == cachedScaleKey
@@ -268,7 +288,8 @@ public final class Player {
         boolean side = dir == DIR_LEFT || dir == DIR_RIGHT;
         double flip = dir == DIR_LEFT ? -1.0 : 1.0;
 
-        // Ransel di belakang tubuh (tampil di samping belakang saat menghadap kiri/kanan).
+        // Ransel di belakang tubuh (tampil di samping belakang saat menghadap
+        // kiri/kanan).
         if (side) {
             drawSideBackpack(g, cx, cy, s, flip, outline);
         } else if (dir == DIR_DOWN) {
@@ -286,7 +307,8 @@ public final class Player {
         double bodyH = s * 0.29;
         double bodyX = cx - bodyW * 0.5;
         double bodyY = cy + s * 0.01;
-        RoundRectangle2D.Double torso = new RoundRectangle2D.Double(bodyX, bodyY, bodyW, bodyH, bodyW * 0.48, bodyW * 0.42);
+        RoundRectangle2D.Double torso = new RoundRectangle2D.Double(bodyX, bodyY, bodyW, bodyH, bodyW * 0.48,
+                bodyW * 0.42);
         g.setPaint(new GradientPaint(0, (float) bodyY, TUNIC_LIGHT, 0, (float) (bodyY + bodyH), TUNIC_DARK));
         g.fill(torso);
 
@@ -353,7 +375,8 @@ public final class Player {
         if (side) {
             double shift = stride * s * 0.085;
             drawSingleBoot(g, cx - shift - bw * 0.5, baseY - Math.max(0, stride) * s * 0.02, bw, bh, outline);
-            drawSingleBoot(g, cx + shift - bw * 0.5 + flip * s * 0.02, baseY - Math.max(0, -stride) * s * 0.02, bw, bh, outline);
+            drawSingleBoot(g, cx + shift - bw * 0.5 + flip * s * 0.02, baseY - Math.max(0, -stride) * s * 0.02, bw, bh,
+                    outline);
         } else {
             double leftDy = stride * s * 0.04;
             double rightDy = -stride * s * 0.04;
@@ -399,7 +422,8 @@ public final class Player {
     }
 
     private static void drawShoulderPackPeek(Graphics2D g, double cx, double cy, double s, BasicStroke outline) {
-        RoundRectangle2D.Double peek = new RoundRectangle2D.Double(cx - s * 0.245, cy - s * 0.01, s * 0.49, s * 0.21, s * 0.12, s * 0.12);
+        RoundRectangle2D.Double peek = new RoundRectangle2D.Double(cx - s * 0.245, cy - s * 0.01, s * 0.49, s * 0.21,
+                s * 0.12, s * 0.12);
         g.setPaint(new GradientPaint(0, (float) peek.y, PACK_LIGHT, 0, (float) peek.getMaxY(), PACK_DARK));
         g.fill(peek);
         g.setStroke(outline);
@@ -409,20 +433,23 @@ public final class Player {
 
     private static void drawBackBackpack(Graphics2D g, double cx, double cy, double s, BasicStroke outline) {
         // Gulungan alas tidur di atas ransel.
-        RoundRectangle2D.Double roll = new RoundRectangle2D.Double(cx - s * 0.19, cy - s * 0.03, s * 0.38, s * 0.095, s * 0.08, s * 0.08);
+        RoundRectangle2D.Double roll = new RoundRectangle2D.Double(cx - s * 0.19, cy - s * 0.03, s * 0.38, s * 0.095,
+                s * 0.08, s * 0.08);
         g.setColor(BEDROLL);
         g.fill(roll);
         g.setStroke(outline);
         g.setColor(OUTLINE);
         g.draw(roll);
 
-        RoundRectangle2D.Double pack = new RoundRectangle2D.Double(cx - s * 0.20, cy + s * 0.025, s * 0.40, s * 0.24, s * 0.10, s * 0.10);
+        RoundRectangle2D.Double pack = new RoundRectangle2D.Double(cx - s * 0.20, cy + s * 0.025, s * 0.40, s * 0.24,
+                s * 0.10, s * 0.10);
         g.setPaint(new GradientPaint(0, (float) pack.y, PACK_LIGHT, 0, (float) pack.getMaxY(), PACK_DARK));
         g.fill(pack);
         g.draw(pack);
 
         // Tutup ransel + kancing emas + lentera kecil.
-        RoundRectangle2D.Double flap = new RoundRectangle2D.Double(cx - s * 0.19, cy + s * 0.025, s * 0.38, s * 0.11, s * 0.08, s * 0.08);
+        RoundRectangle2D.Double flap = new RoundRectangle2D.Double(cx - s * 0.19, cy + s * 0.025, s * 0.38, s * 0.11,
+                s * 0.08, s * 0.08);
         g.setColor(Theme.mix(PACK_LIGHT, Color.WHITE, 0.12));
         g.fill(flap);
         g.draw(flap);
@@ -435,7 +462,8 @@ public final class Player {
         g.fill(new Ellipse2D.Double(lx - s * 0.048, ly - s * 0.048, s * 0.096, s * 0.096));
     }
 
-    private static void drawSideBackpack(Graphics2D g, double cx, double cy, double s, double flip, BasicStroke outline) {
+    private static void drawSideBackpack(Graphics2D g, double cx, double cy, double s, double flip,
+            BasicStroke outline) {
         double pw = s * 0.18;
         double ph = s * 0.24;
         double px = flip > 0 ? cx - s * 0.275 : cx + s * 0.095;
@@ -462,7 +490,8 @@ public final class Player {
 
     private static void drawScarfTail(Graphics2D g, double cx, double cy, double s, int dir, double flip,
             double stride, Color accent, Color accentDeep, BasicStroke outline) {
-        if (dir != DIR_LEFT && dir != DIR_RIGHT) return;
+        if (dir != DIR_LEFT && dir != DIR_RIGHT)
+            return;
         double sway = stride * s * 0.03;
         Path2D.Double tail = new Path2D.Double();
         double sx = cx - flip * s * 0.10;
@@ -504,9 +533,11 @@ public final class Player {
                 g.fill(new Ellipse2D.Double(ex - er * 0.42, eyeY - er * 0.65, er * 0.66, er * 0.66));
             }
             if (headR >= 9) {
-                g.setStroke(new BasicStroke(Math.max(0.9f, strokeW * 0.7f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g.setStroke(
+                        new BasicStroke(Math.max(0.9f, strokeW * 0.7f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
                 g.setColor(HAIR);
-                g.draw(new Arc2D.Double(cx - headR * 0.19, eyeY + headR * 0.18, headR * 0.38, headR * 0.26, 200, 140, Arc2D.OPEN));
+                g.draw(new Arc2D.Double(cx - headR * 0.19, eyeY + headR * 0.18, headR * 0.38, headR * 0.26, 200, 140,
+                        Arc2D.OPEN));
             }
         }
     }
@@ -526,7 +557,8 @@ public final class Player {
         double crownH = s * 0.25;
         double crownX = cx - crownW * 0.5;
         double crownY = brimY - crownH * 0.88;
-        RoundRectangle2D.Double crown = new RoundRectangle2D.Double(crownX, crownY, crownW, crownH, crownW * 0.58, crownH * 0.72);
+        RoundRectangle2D.Double crown = new RoundRectangle2D.Double(crownX, crownY, crownW, crownH, crownW * 0.58,
+                crownH * 0.72);
         g.setPaint(new GradientPaint((float) crownX, (float) crownY, HAT_CROWN_LIGHT,
                 (float) (crownX + crownW), (float) (crownY + crownH), HAT_CROWN_DARK));
         g.fill(crown);

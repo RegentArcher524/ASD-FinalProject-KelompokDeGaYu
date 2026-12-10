@@ -5,8 +5,10 @@ import java.util.Map;
 import java.util.prefs.Preferences;
 
 /**
- * Menyimpan progres pembukaan (unlock) level dan rekor bintang terbaik per level.
- * Secara default hanya Level 1 yang terbuka; progres disimpan otomatis memakai {@link Preferences}.
+ * Menyimpan progres pembukaan (unlock) level dan rekor bintang terbaik per
+ * level.
+ * Secara default hanya Level 1 yang terbuka; progres disimpan otomatis memakai
+ * {@link Preferences}.
  */
 public final class LevelProgress {
     private static final String KEY_UNLOCKED = "highest_unlocked_level";
@@ -24,7 +26,10 @@ public final class LevelProgress {
         this(totalLevels, Preferences.userNodeForPackage(LevelProgress.class));
     }
 
-    /** Konstruktor opsional tanpa persistensi (pass {@code null}) untuk kebutuhan pengujian. */
+    /**
+     * Konstruktor opsional tanpa persistensi (pass {@code null}) untuk kebutuhan
+     * pengujian.
+     */
     LevelProgress(int totalLevels, Preferences prefs) {
         this.totalLevels = Math.max(1, totalLevels);
         this.prefs = prefs;
@@ -40,7 +45,8 @@ public final class LevelProgress {
     }
 
     public void markIntroSeen() {
-        if (introSeen) return;
+        if (introSeen)
+            return;
         introSeen = true;
         if (prefs != null) {
             prefs.putBoolean(KEY_INTRO_SEEN, true);
@@ -75,13 +81,15 @@ public final class LevelProgress {
     public int completedCount() {
         int count = 0;
         for (int i = 1; i <= totalLevels; i++) {
-            if (isCompleted(i)) count++;
+            if (isCompleted(i))
+                count++;
         }
         return count;
     }
 
     /**
-     * Mencatat penyelesaian level, menyimpan bintang terbaik, dan membuka level berikutnya.
+     * Mencatat penyelesaian level, menyimpan bintang terbaik, dan membuka level
+     * berikutnya.
      * Mengembalikan {@code true} jika aksi ini baru saja membuka level baru.
      */
     public boolean completeLevel(int levelNumber, int starsEarned) {
@@ -124,21 +132,25 @@ public final class LevelProgress {
     }
 
     private void load() {
-        if (prefs == null) return;
+        if (prefs == null)
+            return;
         highestUnlocked = Theme.clamp(prefs.getInt(KEY_UNLOCKED, 1), 1, totalLevels);
         introSeen = prefs.getBoolean(KEY_INTRO_SEEN, false);
         for (int i = 1; i <= totalLevels; i++) {
             int s = Theme.clamp(prefs.getInt(KEY_STARS_PREFIX + i, 0), 0, 3);
-            if (s > 0) bestStars.put(i, s);
+            if (s > 0)
+                bestStars.put(i, s);
         }
     }
 
     private void flush() {
-        if (prefs == null) return;
+        if (prefs == null)
+            return;
         try {
             prefs.flush();
         } catch (Exception ignored) {
-            // Progres tetap tersimpan di memori sesi berjalan jika storage sistem menolak flush.
+            // Progres tetap tersimpan di memori sesi berjalan jika storage sistem menolak
+            // flush.
         }
     }
 }

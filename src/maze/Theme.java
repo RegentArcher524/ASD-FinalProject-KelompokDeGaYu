@@ -17,21 +17,31 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Single source of truth for the look of Maze Escape: palette, type, metrics and motion.
+ * Single source of truth for the look of Maze Escape: palette, type, metrics
+ * and motion.
  * Mood: an ancient stone labyrinth at night, lit by one cold cyan light.
- * One accent (cyan) + one special colour reserved for hints (amber); everything else is blue-grey.
+ * One accent (cyan) + one special colour reserved for hints (amber); everything
+ * else is blue-grey.
  */
 public final class Theme {
-    private Theme() {}
+    private Theme() {
+    }
 
     // ---------------------------------------------------------------- Active theme
     private static LevelTheme activeTheme;
     private static int themeVersion;
 
-    public static LevelTheme activeTheme() { return activeTheme; }
-    public static int themeVersion() { return themeVersion; }
+    public static LevelTheme activeTheme() {
+        return activeTheme;
+    }
 
-    /** Menerapkan palet warna dari {@link LevelTheme} ke seluruh komponen visual. */
+    public static int themeVersion() {
+        return themeVersion;
+    }
+
+    /**
+     * Menerapkan palet warna dari {@link LevelTheme} ke seluruh komponen visual.
+     */
     public static void apply(LevelTheme palette) {
         if (palette == null) {
             resetDefault();
@@ -66,7 +76,10 @@ public final class Theme {
         themeVersion++;
     }
 
-    /** Mengembalikan palet warna bawaan (digunakan di Main Menu, Level Select, dan Mode Bebas). */
+    /**
+     * Mengembalikan palet warna bawaan (digunakan di Main Menu, Level Select, dan
+     * Mode Bebas).
+     */
     public static void resetDefault() {
         activeTheme = null;
         BG_CENTER = new Color(26, 36, 52);
@@ -117,7 +130,8 @@ public final class Theme {
     public static Color FLOOR_GRID = new Color(190, 210, 235, 18);
     public static Color FLOOR_RIM = new Color(255, 255, 255, 10);
 
-    // ---------------------------------------------------------------- Maze walls (stone)
+    // ---------------------------------------------------------------- Maze walls
+    // (stone)
     public static Color WALL_TOP_LIGHT = new Color(126, 141, 164);
     public static Color WALL_TOP_DARK = new Color(84, 98, 121);
     public static Color WALL_FACE_TOP = new Color(56, 67, 87);
@@ -168,7 +182,8 @@ public final class Theme {
     /** Share of the board panel the maze tries to fill. */
     public static final double BOARD_FILL = 0.90;
 
-    // ---------------------------------------------------------------- Motion (seconds)
+    // ---------------------------------------------------------------- Motion
+    // (seconds)
     public static final double MOVE_DURATION = 0.12;
     public static final double BUMP_DURATION = 0.17;
     public static final double TRAIL_LIFE = 0.38;
@@ -207,7 +222,8 @@ public final class Theme {
                 (int) Math.round(a.getAlpha() + (b.getAlpha() - a.getAlpha()) * k));
     }
 
-    // ---------------------------------------------------------------- Shared cached strokes & composites
+    // ---------------------------------------------------------------- Shared
+    // cached strokes & composites
     public static final BasicStroke STROKE_1 = new BasicStroke(1f);
     public static final BasicStroke STROKE_1_1 = new BasicStroke(1.1f);
     public static final BasicStroke STROKE_1_25 = new BasicStroke(1.25f);
@@ -224,13 +240,19 @@ public final class Theme {
         return lut;
     }
 
-    /** Mengembalikan {@link AlphaComposite} dari tabel pra-alokasi agar bebas alokasi per frame. */
+    /**
+     * Mengembalikan {@link AlphaComposite} dari tabel pra-alokasi agar bebas
+     * alokasi per frame.
+     */
     public static AlphaComposite alphaComposite(double alpha) {
         int idx = (int) Math.round(clamp(alpha, 0, 1) * (ALPHA_LUT.length - 1));
         return ALPHA_LUT[idx];
     }
 
-    /** Membuat offscreen image yang selaras dengan format pixel layar aktif (lebih cepat saat blit). */
+    /**
+     * Membuat offscreen image yang selaras dengan format pixel layar aktif (lebih
+     * cepat saat blit).
+     */
     public static BufferedImage compatibleImage(GraphicsConfiguration gc, int w, int h, int transparency) {
         int pw = Math.max(1, w);
         int ph = Math.max(1, h);
@@ -241,7 +263,10 @@ public final class Theme {
         return new BufferedImage(pw, ph, type);
     }
 
-    /** Rendering hints ringan untuk loop per frame (mengutamakan kecepatan blit cache). */
+    /**
+     * Rendering hints ringan untuk loop per frame (mengutamakan kecepatan blit
+     * cache).
+     */
     public static void fastFrame(Graphics2D g) {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
@@ -300,7 +325,8 @@ public final class Theme {
             return Font.SANS_SERIF;
         }
         for (String name : preferred) {
-            if (available.contains(name)) return name;
+            if (available.contains(name))
+                return name;
         }
         return Font.SANS_SERIF;
     }

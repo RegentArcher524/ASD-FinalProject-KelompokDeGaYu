@@ -36,15 +36,22 @@ import javax.swing.KeyStroke;
 import javax.swing.Timer;
 
 /**
- * Adegan cerita pembuka 4 babak & early credits (state {@link GameScreen#INTRO}) dengan
- * transisi zoom-in halus dari gulungan peta kuno langsung menuju {@link LevelSelectPanel}.
+ * Adegan cerita pembuka 4 babak & early credits (state
+ * {@link GameScreen#INTRO}) dengan
+ * transisi zoom-in halus dari gulungan peta kuno langsung menuju
+ * {@link LevelSelectPanel}.
  *
- * Seluruh panorama latar, bingkai narasi, judul emas 3D, dasar gulungan peta, sprite berjalan
- * dan pose tekad petualang, glow, debu, serta kilau di-cache sekali ke {@link BufferedImage}.
+ * Seluruh panorama latar, bingkai narasi, judul emas 3D, dasar gulungan peta,
+ * sprite berjalan
+ * dan pose tekad petualang, glow, debu, serta kilau di-cache sekali ke
+ * {@link BufferedImage}.
  */
 public final class OpeningScenePanel extends JPanel {
 
-    /** Penyedia snapshot satu frame penuh layar peta untuk transisi zoom-in yang menyatu. */
+    /**
+     * Penyedia snapshot satu frame penuh layar peta untuk transisi zoom-in yang
+     * menyatu.
+     */
     @FunctionalInterface
     interface MapSnapshotProvider {
         BufferedImage capture(GraphicsConfiguration gc, int w, int h, double scale, Rectangle2D.Double outMapRect);
@@ -58,32 +65,35 @@ public final class OpeningScenePanel extends JPanel {
     private static final String CREDIT_SUBLINE = "Prolog · Kisah Peta Harta Karun Kuno  ·  ES234317";
     private static final String CREDIT_ROLE_LINE = "Petualangan Empat Zona Labirin";
 
-    private record SceneBeat(String tag, String line1, String line2, double duration) {}
+    private record SceneBeat(String tag, String line1, String line2, double duration) {
+    }
 
     private static final SceneBeat[] SCENES = {
-        new SceneBeat(
-                "ADEGAN 1 / 4  ·  AWAL PERJALANAN",
-                "Di bawah langit senja yang tenang, sang penjelajah menyusuri reruntuhan tua di tepi padang rumput.",
-                "Legenda tentang harta karun kuno di balik empat labirin misterius selalu menuntun langkahnya.",
-                4.8),
-        new SceneBeat(
-                "ADEGAN 2 / 4  ·  PENEMUAN",
-                "Dekat altar batu berlumut, seberkas kilau keemasan tiba-tiba berkedip dari sebuah gulungan tua.",
-                "Penasaran, sang penjelajah berhenti sejenak lalu segera menghampiri benda mencurigakan itu.",
-                4.6),
-        new SceneBeat(
-                "ADEGAN 3 / 4  ·  MEMBUKA PETA",
-                "Saat pita merah dilepas dan perkamen terbentang, cahaya hangat menyinari jalur rahasia kuno.",
-                "Peta itu menuntun menembus Gua Bawah Tanah dan Kota Neon menuju inti Zona Lava!",
-                5.4),
-        new SceneBeat(
-                "ADEGAN 4 / 4  ·  TEKAD & AWAL PETUALANGAN",
-                "Dengan peta di tangan dan tekad yang bulat, sang penjelajah bersiap menaklukkan labirin pertama.",
-                "Perjalanan menuju peti harta karun legendaris dimulai sekarang!",
-                5.0)
+            new SceneBeat(
+                    "ADEGAN 1 / 4  ·  AWAL PERJALANAN",
+                    "Di bawah langit senja yang tenang, sang penjelajah menyusuri reruntuhan tua di tepi padang rumput.",
+                    "Legenda tentang harta karun kuno di balik empat labirin misterius selalu menuntun langkahnya.",
+                    4.8),
+            new SceneBeat(
+                    "ADEGAN 2 / 4  ·  PENEMUAN",
+                    "Dekat altar batu berlumut, seberkas kilau keemasan tiba-tiba berkedip dari sebuah gulungan tua.",
+                    "Penasaran, sang penjelajah berhenti sejenak lalu segera menghampiri benda mencurigakan itu.",
+                    4.6),
+            new SceneBeat(
+                    "ADEGAN 3 / 4  ·  MEMBUKA PETA",
+                    "Saat pita merah dilepas dan perkamen terbentang, cahaya hangat menyinari jalur rahasia kuno.",
+                    "Peta itu menuntun menembus Gua Bawah Tanah dan Kota Neon menuju inti Zona Lava!",
+                    5.4),
+            new SceneBeat(
+                    "ADEGAN 4 / 4  ·  TEKAD & AWAL PETUALANGAN",
+                    "Dengan peta di tangan dan tekad yang bulat, sang penjelajah bersiap menaklukkan labirin pertama.",
+                    "Perjalanan menuju peti harta karun legendaris dimulai sekarang!",
+                    5.0)
     };
 
-    private enum Phase { STORY, ZOOM_TO_MAP }
+    private enum Phase {
+        STORY, ZOOM_TO_MAP
+    }
 
     private static final double ZOOM_DURATION = 1.15;
     private static final double PAN_RANGE = 230.0;
@@ -98,33 +108,35 @@ public final class OpeningScenePanel extends JPanel {
     private static final int TITLE_H = 88;
     private static final int MAX_DUST = 16;
 
-    // Koordinat relatif jalur peta mini di dalam gulungan (selaras dengan LevelSelectPanel).
+    // Koordinat relatif jalur peta mini di dalam gulungan (selaras dengan
+    // LevelSelectPanel).
     private static final double[][] MINI_ROUTE = {
-        { 0.14, 0.68 }, // Tanah
-        { 0.25, 0.42 },
-        { 0.39, 0.46 }, // Gua Bawah Tanah
-        { 0.48, 0.70 },
-        { 0.61, 0.69 }, // Kota Neon
-        { 0.69, 0.41 },
-        { 0.82, 0.65 }  // Zona Lava (X)
+            { 0.14, 0.68 }, // Tanah
+            { 0.25, 0.42 },
+            { 0.39, 0.46 }, // Gua Bawah Tanah
+            { 0.48, 0.70 },
+            { 0.61, 0.69 }, // Kota Neon
+            { 0.69, 0.41 },
+            { 0.82, 0.65 } // Zona Lava (X)
     };
 
     private static final Color[] MINI_NODE_COLORS = {
-        new Color(98, 198, 72),
-        new Color(88, 182, 242),
-        new Color(74, 224, 232),
-        new Color(248, 110, 44)
+            new Color(98, 198, 72),
+            new Color(88, 182, 242),
+            new Color(74, 224, 232),
+            new Color(248, 110, 44)
     };
     private static final int[] MINI_BEACON_IDX = { 0, 2, 4, 6 };
 
-    // Posisi relatif kilau emas di sekitar gulungan terbuka: {fx, fy, scale, speed, phase}
+    // Posisi relatif kilau emas di sekitar gulungan terbuka: {fx, fy, scale, speed,
+    // phase}
     private static final double[][] SPARKLES = {
-        { -0.49, -0.44, 0.88, 2.7, 0.0 },
-        { -0.15, -0.56, 0.64, 3.3, 1.4 },
-        {  0.20, -0.55, 0.92, 2.5, 2.2 },
-        {  0.50, -0.38, 0.76, 3.1, 0.9 },
-        {  0.46,  0.46, 0.68, 3.6, 3.5 },
-        { -0.43,  0.45, 0.62, 2.9, 4.7 }
+            { -0.49, -0.44, 0.88, 2.7, 0.0 },
+            { -0.15, -0.56, 0.64, 3.3, 1.4 },
+            { 0.20, -0.55, 0.92, 2.5, 2.2 },
+            { 0.50, -0.38, 0.76, 3.1, 0.9 },
+            { 0.46, 0.46, 0.68, 3.6, 3.5 },
+            { -0.43, 0.45, 0.62, 2.9, 4.7 }
     };
 
     // Tipografi & palet konstan (tanpa alokasi warna berulang di loop render).
@@ -272,7 +284,8 @@ public final class OpeningScenePanel extends JPanel {
             nextBtn.resetVisual();
             startMapBtn.resetVisual();
             setCursor(Cursor.getDefaultCursor());
-            if (!timer.isRunning()) timer.start();
+            if (!timer.isRunning())
+                timer.start();
             repaint();
         } else {
             timer.stop();
@@ -284,7 +297,8 @@ public final class OpeningScenePanel extends JPanel {
     }
 
     private void clearDust() {
-        for (double[] d : dusts) d[4] = 0;
+        for (double[] d : dusts)
+            d[4] = 0;
     }
 
     private void spawnDust(double wx, double ly) {
@@ -302,7 +316,8 @@ public final class OpeningScenePanel extends JPanel {
     }
 
     private void advanceScene() {
-        if (finished) return;
+        if (finished)
+            return;
         if (phase == Phase.ZOOM_TO_MAP) {
             finishNow();
             return;
@@ -325,7 +340,8 @@ public final class OpeningScenePanel extends JPanel {
     }
 
     private void startZoomTransition() {
-        if (finished || phase == Phase.ZOOM_TO_MAP) return;
+        if (finished || phase == Phase.ZOOM_TO_MAP)
+            return;
         phase = Phase.ZOOM_TO_MAP;
         zoomTime = 0;
         pendingSnapshot = (snapshotProvider != null);
@@ -336,7 +352,8 @@ public final class OpeningScenePanel extends JPanel {
     }
 
     private void finishNow() {
-        if (finished) return;
+        if (finished)
+            return;
         finished = true;
         timer.stop();
         mapSnapshot = null;
@@ -349,7 +366,8 @@ public final class OpeningScenePanel extends JPanel {
         getActionMap().put("intro_skip", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                if (isShowing()) finishNow();
+                if (isShowing())
+                    finishNow();
             }
         });
         for (String key : new String[] { "SPACE", "ENTER", "RIGHT" }) {
@@ -357,7 +375,8 @@ public final class OpeningScenePanel extends JPanel {
             getActionMap().put("intro_next_" + key, new AbstractAction() {
                 @Override
                 public void actionPerformed(ActionEvent e) {
-                    if (isShowing()) advanceScene();
+                    if (isShowing())
+                        advanceScene();
                 }
             });
         }
@@ -373,7 +392,8 @@ public final class OpeningScenePanel extends JPanel {
             @Override
             public void mouseDragged(MouseEvent e) {
                 updateHover(e.getPoint());
-                if (pressedButton != null) pressedButton.pressed = pressedButton.contains(e.getPoint());
+                if (pressedButton != null)
+                    pressedButton.pressed = pressedButton.contains(e.getPoint());
             }
 
             @Override
@@ -391,7 +411,8 @@ public final class OpeningScenePanel extends JPanel {
                 pressedButton = null;
                 if (b != null) {
                     b.pressed = false;
-                    if (b.contains(e.getPoint())) b.fire();
+                    if (b.contains(e.getPoint()))
+                        b.fire();
                     return;
                 }
                 if (phase == Phase.STORY) {
@@ -423,17 +444,20 @@ public final class OpeningScenePanel extends JPanel {
     }
 
     private MainMenuPanel.MenuButton hitButton(Point2D p) {
-        if (skipBtn.contains(p)) return skipBtn;
+        if (skipBtn.contains(p))
+            return skipBtn;
         if (phase == Phase.STORY) {
             MainMenuPanel.MenuButton primary = primaryButton();
-            if (primary.contains(p)) return primary;
+            if (primary.contains(p))
+                return primary;
         }
         return null;
     }
 
     private int hitDot(Point2D p) {
         for (int i = 0; i < dotBounds.length; i++) {
-            if (dotBounds[i].contains(p)) return i;
+            if (dotBounds[i].contains(p))
+                return i;
         }
         return -1;
     }
@@ -492,7 +516,8 @@ public final class OpeningScenePanel extends JPanel {
 
     private void updateDust(double dt) {
         for (double[] d : dusts) {
-            if (d[4] <= 0) continue;
+            if (d[4] <= 0)
+                continue;
             d[3] += dt;
             if (d[3] >= d[4]) {
                 d[4] = 0;
@@ -504,7 +529,8 @@ public final class OpeningScenePanel extends JPanel {
     }
 
     private double currentCamX() {
-        if (phase == Phase.ZOOM_TO_MAP || sceneIndex >= 2) return PAN_RANGE;
+        if (phase == Phase.ZOOM_TO_MAP || sceneIndex >= 2)
+            return PAN_RANGE;
         double u = Theme.clamp(sceneTime / SCENES[sceneIndex].duration, 0, 1);
         if (sceneIndex == 0) {
             return PAN_RANGE * 0.42 * Theme.easeInOutCubic(u);
@@ -513,8 +539,10 @@ public final class OpeningScenePanel extends JPanel {
     }
 
     private boolean isHeroWalking() {
-        if (phase != Phase.STORY) return false;
-        if (sceneIndex == 0) return true;
+        if (phase != Phase.STORY)
+            return false;
+        if (sceneIndex == 0)
+            return true;
         if (sceneIndex == 1) {
             double u = sceneTime / SCENES[1].duration;
             return u < 0.24 || (u >= 0.50 && u < 0.94);
@@ -523,7 +551,8 @@ public final class OpeningScenePanel extends JPanel {
     }
 
     private double currentHeroWorldX() {
-        if (phase == Phase.ZOOM_TO_MAP || sceneIndex >= 2) return heroAltarX;
+        if (phase == Phase.ZOOM_TO_MAP || sceneIndex >= 2)
+            return heroAltarX;
         double u = Theme.clamp(sceneTime / SCENES[sceneIndex].duration, 0, 1);
         if (sceneIndex == 0) {
             return heroStartX + (heroS1EndX - heroStartX) * u;
@@ -537,10 +566,12 @@ public final class OpeningScenePanel extends JPanel {
         return heroPauseX + (heroAltarX - heroPauseX) * Theme.easeInOutCubic(Theme.clamp((u - 0.50) / 0.44, 0, 1));
     }
 
-    // ================================================================== Pre-rendered caches
+    // ==================================================================
+    // Pre-rendered caches
     private void ensureCaches(GraphicsConfiguration gc, int w, int h, double scale) {
         int sk = (int) Math.round(scale * 100);
-        if (outerBackdropCache != null && w == cacheW && h == cacheH && sk == cacheScaleKey) return;
+        if (outerBackdropCache != null && w == cacheW && h == cacheH && sk == cacheScaleKey)
+            return;
         cacheW = w;
         cacheH = h;
         cacheScaleKey = sk;
@@ -606,8 +637,9 @@ public final class OpeningScenePanel extends JPanel {
         skyScrimMask = Theme.compatibleImage(gc, 2, (int) Math.ceil(scrimH * scale), Transparency.TRANSLUCENT);
         Graphics2D smg = skyScrimMask.createGraphics();
         smg.scale(1, scale);
-        smg.setPaint(new GradientPaint(0, 0, new Color(SKY_SCRIM.getRed(), SKY_SCRIM.getGreen(), SKY_SCRIM.getBlue(), 138),
-                0, scrimH, new Color(SKY_SCRIM.getRed(), SKY_SCRIM.getGreen(), SKY_SCRIM.getBlue(), 0)));
+        smg.setPaint(
+                new GradientPaint(0, 0, new Color(SKY_SCRIM.getRed(), SKY_SCRIM.getGreen(), SKY_SCRIM.getBlue(), 138),
+                        0, scrimH, new Color(SKY_SCRIM.getRed(), SKY_SCRIM.getGreen(), SKY_SCRIM.getBlue(), 0)));
         smg.fillRect(0, 0, 2, scrimH);
         smg.dispose();
 
@@ -620,7 +652,8 @@ public final class OpeningScenePanel extends JPanel {
         paintScrollBase(mg, scrollFullW, scrollH);
         mg.dispose();
 
-        // 4. Sprite gulungan tertutup terikat pita merah (Adegan 1, 2, awal 3) & roller kayu.
+        // 4. Sprite gulungan tertutup terikat pita merah (Adegan 1, 2, awal 3) & roller
+        // kayu.
         rolledScrollSprite = renderRolledScrollSprite(gc, scale);
         rollerSprite = renderRollerSprite(gc, scrollH - 12, scale);
 
@@ -658,13 +691,16 @@ public final class OpeningScenePanel extends JPanel {
 
     private static void paintPanoramicWorld(Graphics2D g, double w, double h,
             double horizonY, double walkY, double altarX) {
-        // Langit senja berbintang dengan pendaran merah hangat gunung lava di ufuk kanan.
+        // Langit senja berbintang dengan pendaran merah hangat gunung lava di ufuk
+        // kanan.
         g.setPaint(new LinearGradientPaint(0, 0, 0, (float) h,
                 new float[] { 0f, 0.44f, 0.68f, 1f },
-                new Color[] { new Color(16, 30, 48), new Color(34, 52, 72), new Color(72, 54, 42), new Color(40, 62, 28) }));
+                new Color[] { new Color(16, 30, 48), new Color(34, 52, 72), new Color(72, 54, 42),
+                        new Color(40, 62, 28) }));
         g.fill(new Rectangle2D.Double(0, 0, w, h));
 
-        // Bulan sabit pucat bersih (Area subtraction agar halo tetap tembus rapi di cekungannya).
+        // Bulan sabit pucat bersih (Area subtraction agar halo tetap tembus rapi di
+        // cekungannya).
         double moonX = w * 0.21;
         double moonY = h * 0.21;
         g.setPaint(new RadialGradientPaint(new Point2D.Double(moonX, moonY), 84f,
@@ -758,7 +794,8 @@ public final class OpeningScenePanel extends JPanel {
                 0, (float) h, new Color(40, 68, 28)));
         g.fill(meadow);
 
-        // Jalur setapak tanah hangat tepat di bawah pijakan kaki karakter menuju altar & terus ke timur.
+        // Jalur setapak tanah hangat tepat di bawah pijakan kaki karakter menuju altar
+        // & terus ke timur.
         Path2D.Double trail = new Path2D.Double();
         trail.moveTo(0, walkY - 16);
         trail.curveTo(w * 0.26, walkY - 28, w * 0.56, walkY - 6, w, walkY - 16);
@@ -814,7 +851,8 @@ public final class OpeningScenePanel extends JPanel {
         double span = 96;
         paintRuinPillar(g, cx - span * 0.5 - 24, baseY, 32, h);
         paintRuinPillar(g, cx + span * 0.5 - 8, baseY, 32, h * 0.86);
-        RoundRectangle2D.Double lintel = new RoundRectangle2D.Double(cx - span * 0.5 - 32, baseY - h - 10, span * 0.82, 24, 8, 8);
+        RoundRectangle2D.Double lintel = new RoundRectangle2D.Double(cx - span * 0.5 - 32, baseY - h - 10, span * 0.82,
+                24, 8, 8);
         g.setPaint(new GradientPaint(0, (float) lintel.y, new Color(138, 142, 134),
                 0, (float) lintel.getMaxY(), new Color(72, 74, 70)));
         g.fill(lintel);
@@ -1039,7 +1077,10 @@ public final class OpeningScenePanel extends JPanel {
         rg.dispose();
     }
 
-    /** Pose penuh tekad pada Adegan 4: tangan kiri mengepal ke atas, tangan kanan menunjuk/menyangga peta. */
+    /**
+     * Pose penuh tekad pada Adegan 4: tangan kiri mengepal ke atas, tangan kanan
+     * menunjuk/menyangga peta.
+     */
     private static void paintDeterminedExplorer(Graphics2D g, double cx, double cy, double s) {
         g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
         BasicStroke outline = new BasicStroke((float) (s * 0.031), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
@@ -1092,7 +1133,8 @@ public final class OpeningScenePanel extends JPanel {
                 0, (float) torso.getMaxY(), new Color(196, 176, 146)));
         g.fill(torso);
         g.setColor(new Color(92, 56, 32));
-        g.fill(new RoundRectangle2D.Double(torso.x + 1, torso.y + torso.height * 0.62, torso.width - 2, s * 0.068, 4, 4));
+        g.fill(new RoundRectangle2D.Double(torso.x + 1, torso.y + torso.height * 0.62, torso.width - 2, s * 0.068, 4,
+                4));
         g.setColor(GOLD);
         g.fill(new RoundRectangle2D.Double(cx - s * 0.045, torso.y + torso.height * 0.59, s * 0.09, s * 0.084, 2, 2));
         g.setStroke(outline);
@@ -1125,8 +1167,10 @@ public final class OpeningScenePanel extends JPanel {
             g.fill(new Ellipse2D.Double(ex - s * 0.012, headY + headR * 0.04, s * 0.022, s * 0.022));
             g.setColor(new Color(34, 20, 16));
         }
-        g.setStroke(new BasicStroke(Math.max(1.8f, (float) (s * 0.023)), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.draw(new Arc2D.Double(cx - headR * 0.14, headY + headR * 0.24, headR * 0.42, headR * 0.28, 200, 145, Arc2D.OPEN));
+        g.setStroke(
+                new BasicStroke(Math.max(1.8f, (float) (s * 0.023)), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.draw(new Arc2D.Double(cx - headR * 0.14, headY + headR * 0.24, headR * 0.42, headR * 0.28, 200, 145,
+                Arc2D.OPEN));
         g.setStroke(outline);
         g.setColor(INK);
         g.draw(head);
@@ -1144,7 +1188,8 @@ public final class OpeningScenePanel extends JPanel {
                 0, (float) crown.getMaxY(), new Color(120, 72, 34)));
         g.fill(crown);
         g.setColor(accent);
-        g.fill(new RoundRectangle2D.Double(crown.x + 1, crown.y + crown.height * 0.60, crown.width - 2, s * 0.068, 3, 3));
+        g.fill(new RoundRectangle2D.Double(crown.x + 1, crown.y + crown.height * 0.60, crown.width - 2, s * 0.068, 3,
+                3));
         g.setColor(GOLD);
         g.fill(new RoundRectangle2D.Double(cx - s * 0.046, crown.y + crown.height * 0.57, s * 0.092, s * 0.082, 2, 2));
         g.draw(crown);
@@ -1184,7 +1229,8 @@ public final class OpeningScenePanel extends JPanel {
         g.draw(new RoundRectangle2D.Double(r.x + 1.5, r.y + 1.5, r.width - 3, r.height - 3, rad - 1.5, rad - 1.5));
     }
 
-    // ================================================================== Per-frame rendering
+    // ================================================================== Per-frame
+    // rendering
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = (Graphics2D) g0.create();
@@ -1211,7 +1257,8 @@ public final class OpeningScenePanel extends JPanel {
             paintStoryFrame(g, w, h, scale, 1.0, true, oldComp);
         }
 
-        // Tombol Skip / Lewati tetap berada di pojok kanan atas selama intro berlangsung.
+        // Tombol Skip / Lewati tetap berada di pojok kanan atas selama intro
+        // berlangsung.
         double sw = Math.max(152, skipBtn.preferredWidth(g));
         skipBtn.bounds.setRect(w - 28 - sw, 14, sw, 38);
         if (phase == Phase.ZOOM_TO_MAP) {
@@ -1256,7 +1303,9 @@ public final class OpeningScenePanel extends JPanel {
         // Kunang-kunang emas melayang tenang di padang rumput senja.
         g.setColor(FIREFLY_COL);
         for (int i = 0; i < 12; i++) {
-            double fx = sx + ((i * 137.0 + totalTime * (12 + (i % 3) * 4) - camX * 0.65) % (sw + 40) + sw + 40) % (sw + 40) - 20;
+            double fx = sx
+                    + ((i * 137.0 + totalTime * (12 + (i % 3) * 4) - camX * 0.65) % (sw + 40) + sw + 40) % (sw + 40)
+                    - 20;
             double fy = sy + sh * (0.28 + (i % 5) * 0.12) + Math.sin(totalTime * 1.9 + i * 1.3) * 12;
             double fa = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(totalTime * 2.8 + i * 1.7));
             g.setComposite(Theme.alphaComposite(fa));
@@ -1267,7 +1316,8 @@ public final class OpeningScenePanel extends JPanel {
 
         // Debu langkah petualang.
         for (double[] d : dusts) {
-            if (d[4] <= 0) continue;
+            if (d[4] <= 0)
+                continue;
             double k = 1.0 - d[3] / d[4];
             int sz = (int) Math.round(DUST_SIZE * (0.62 + 0.78 * (1 - k)));
             g.setComposite(Theme.alphaComposite(0.54 * k * k));
@@ -1276,16 +1326,19 @@ public final class OpeningScenePanel extends JPanel {
         }
         g.setComposite(oldComp);
 
-        // Gulungan peta kuno (tertutup berkilau di Adegan 1–2, terangkat & terbuka di Adegan 3–4).
+        // Gulungan peta kuno (tertutup berkilau di Adegan 1–2, terangkat & terbuka di
+        // Adegan 3–4).
         double altarSx = sx + altarWorldX - camX;
         if (drawScroll) {
             paintStageScroll(g, altarSx, sy, oldComp);
         }
 
-        // Karakter petualang utama (berjalan/mengamati di Adegan 1–3, pose tekad di Adegan 4).
+        // Karakter petualang utama (berjalan/mengamati di Adegan 1–3, pose tekad di
+        // Adegan 4).
         paintStageHero(g, sx + currentHeroWorldX() - camX, sy + walkLocalY);
 
-        // Early credits & judul emas 3D muncul halus di ruang langit atas pada Adegan 4.
+        // Early credits & judul emas 3D muncul halus di ruang langit atas pada Adegan
+        // 4.
         if (sceneIndex == 3 && chromeAlpha > 0.01) {
             paintEarlyCredits(g, sx, sy, sw, chromeAlpha, oldComp);
         }
@@ -1347,7 +1400,8 @@ public final class OpeningScenePanel extends JPanel {
             return;
         }
 
-        // Adegan 3: terangkat dari altar, kilatan buka segel, terbentang, lalu menggambar jalur 4 zona.
+        // Adegan 3: terangkat dari altar, kilatan buka segel, terbentang, lalu
+        // menggambar jalur 4 zona.
         double u3 = sceneIndex == 2 ? Theme.clamp(sceneTime / SCENES[2].duration, 0, 1) : 1.0;
         double liftT = Theme.easeOutCubic(Theme.clamp(u3 / 0.25, 0, 1));
         double openT = Theme.easeOutCubic(Theme.clamp((u3 - 0.23) / 0.36, 0, 1));
@@ -1364,7 +1418,8 @@ public final class OpeningScenePanel extends JPanel {
 
         if (u3 < 0.23) {
             double wiggle = u3 > 0.16 ? Math.sin(totalTime * 52) * 2.4 : 0;
-            g.drawImage(rolledScrollSprite, (int) Math.round(cx + wiggle - 46), (int) Math.round(cy - 21), 92, 42, null);
+            g.drawImage(rolledScrollSprite, (int) Math.round(cx + wiggle - 46), (int) Math.round(cy - 21), 92, 42,
+                    null);
             return;
         }
 
@@ -1438,7 +1493,8 @@ public final class OpeningScenePanel extends JPanel {
             double nr = 6.4 * Math.min(sx, sy);
             for (int b = 0; b < MINI_BEACON_IDX.length; b++) {
                 double thresh = b / (double) (MINI_BEACON_IDX.length - 1);
-                if (routeT + 0.02 < thresh) continue;
+                if (routeT + 0.02 < thresh)
+                    continue;
                 int idx = MINI_BEACON_IDX[b];
                 double nx = leftX + MINI_ROUTE[idx][0] * w;
                 double ny = topY + MINI_ROUTE[idx][1] * h;
@@ -1532,7 +1588,8 @@ public final class OpeningScenePanel extends JPanel {
         double aSub = Theme.easeOutCubic((sceneTime - 0.56) / 0.65) * chromeAlpha;
         double aRole = Theme.easeOutCubic((sceneTime - 0.85) / 0.65) * chromeAlpha;
 
-        // Redup gradasi halus di bagian langit atas agar tipografi judul emas jelas tanpa garis batas.
+        // Redup gradasi halus di bagian langit atas agar tipografi judul emas jelas
+        // tanpa garis batas.
         int scrimH = Math.max(120, (int) Math.round(stageRect.height * 0.56));
         g.setComposite(Theme.alphaComposite(aPresent));
         g.drawImage(skyScrimMask, sx, sy, sw, scrimH, null);
@@ -1582,7 +1639,8 @@ public final class OpeningScenePanel extends JPanel {
         UIButton.drawCentered(g, beat.line2, cx, ncy + 23, GOLD_SOFT);
         g.setComposite(oldComp);
 
-        // Baris bawah: indikator progres 4 adegan (klik langsung untuk lompat) + tombol Lanjut / Buka Peta.
+        // Baris bawah: indikator progres 4 adegan (klik langsung untuk lompat) + tombol
+        // Lanjut / Buka Peta.
         g.setComposite(Theme.alphaComposite(chromeAlpha));
         double barY = h - 35;
         double dotGap = 10;
@@ -1590,7 +1648,8 @@ public final class OpeningScenePanel extends JPanel {
         double totalDotW = 0;
         for (int i = 0; i < SCENES.length; i++) {
             totalDotW += (i == sceneIndex ? 52 : 18);
-            if (i + 1 < SCENES.length) totalDotW += dotGap;
+            if (i + 1 < SCENES.length)
+                totalDotW += dotGap;
         }
         double dx = stageRect.x + 6;
         for (int i = 0; i < SCENES.length; i++) {
@@ -1632,7 +1691,8 @@ public final class OpeningScenePanel extends JPanel {
     }
 
     /**
-     * Transisi zoom-in mulus dari gulungan peta kuno yang terbuka tepat memenuhi area
+     * Transisi zoom-in mulus dari gulungan peta kuno yang terbuka tepat memenuhi
+     * area
      * perkamen pada {@link LevelSelectPanel} hingga menyatu tanpa jeda visual.
      */
     private void paintZoomTransition(Graphics2D g, int w, int h, double scale, Composite oldComp) {
@@ -1653,11 +1713,14 @@ public final class OpeningScenePanel extends JPanel {
         double curW = scrollFullW + (endW - scrollFullW) * u;
         double curH = scrollH + (endH - scrollH) * u;
 
-        // 1. Adegan 4 di belakang (tanpa gulungan statis) tetap terlihat lalu meredup halus.
+        // 1. Adegan 4 di belakang (tanpa gulungan statis) tetap terlihat lalu meredup
+        // halus.
         paintStoryFrame(g, w, h, scale, chromeAlpha, false, oldComp);
 
-        // 2. Redupkan latar prolog ke nuansa meja kayu, lalu tampilkan hanya tepi luar & header peta
-        //    (tanpa menggambar ulang isi perkamen di belakang agar tidak muncul bayangan ganda).
+        // 2. Redupkan latar prolog ke nuansa meja kayu, lalu tampilkan hanya tepi luar
+        // & header peta
+        // (tanpa menggambar ulang isi perkamen di belakang agar tidak muncul bayangan
+        // ganda).
         double deskFade = Theme.easeInOutCubic(Theme.clamp((u - 0.12) / 0.62, 0, 1));
         g.setColor(mapSnapshot != null ? DESK_DARK : PARCHMENT_FALLBACK);
         g.setComposite(Theme.alphaComposite(deskFade * (mapSnapshot != null ? 0.92 : 1.0)));
@@ -1672,15 +1735,16 @@ public final class OpeningScenePanel extends JPanel {
                 int ix2 = Math.min(w, (int) Math.round(endX + endW));
                 int iy2 = Math.min(h, (int) Math.round(endY + endH));
                 g.setComposite(Theme.alphaComposite(outerAlpha));
-                blitSnapshotRegion(g, 0, 0, w, iy1);       // Header atas "Peta Petualangan"
-                blitSnapshotRegion(g, 0, iy2, w, h);        // Tepi meja bawah
-                blitSnapshotRegion(g, 0, iy1, ix1, iy2);    // Tepi meja kiri
-                blitSnapshotRegion(g, ix2, iy1, w, iy2);    // Tepi meja kanan
+                blitSnapshotRegion(g, 0, 0, w, iy1); // Header atas "Peta Petualangan"
+                blitSnapshotRegion(g, 0, iy2, w, h); // Tepi meja bawah
+                blitSnapshotRegion(g, 0, iy1, ix1, iy2); // Tepi meja kiri
+                blitSnapshotRegion(g, ix2, iy1, w, iy2); // Tepi meja kanan
                 g.setComposite(oldComp);
             }
         }
 
-        // 3. Gulungan peta membesar halus sambil cross-fade tepat ke perkamen asli LevelSelectPanel.
+        // 3. Gulungan peta membesar halus sambil cross-fade tepat ke perkamen asli
+        // LevelSelectPanel.
         double curCx = curX + curW * 0.5;
         double curCy = curY + curH * 0.5;
         double rollerAlpha = 1.0 - Theme.easeOutCubic(Theme.clamp((u - 0.26) / 0.58, 0, 1));
@@ -1730,7 +1794,8 @@ public final class OpeningScenePanel extends JPanel {
     }
 
     private void blitSnapshotRegion(Graphics2D g, int x1, int y1, int x2, int y2) {
-        if (x2 <= x1 || y2 <= y1 || mapSnapshot == null) return;
+        if (x2 <= x1 || y2 <= y1 || mapSnapshot == null)
+            return;
         int sx1 = Math.max(0, (int) Math.round(x1 * mapSnapshotScale));
         int sy1 = Math.max(0, (int) Math.round(y1 * mapSnapshotScale));
         int sx2 = Math.min(mapSnapshot.getWidth(), (int) Math.round(x2 * mapSnapshotScale));

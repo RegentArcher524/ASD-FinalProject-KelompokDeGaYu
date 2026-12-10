@@ -8,8 +8,10 @@ import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
 /**
- * Pengelola navigasi layar berbasis state ({@link GameScreen}: MENU, LEVEL_SELECT, PLAYING, WIN).
- * Membungkus {@link GamePanel} lama sebagai lapisan luar agar logika inti maze tetap utuh.
+ * Pengelola navigasi layar berbasis state ({@link GameScreen}: MENU,
+ * LEVEL_SELECT, PLAYING, WIN).
+ * Membungkus {@link GamePanel} lama sebagai lapisan luar agar logika inti maze
+ * tetap utuh.
  */
 public final class ScreenManager extends JPanel implements GamePanel.LevelCallbacks {
     private static final String CARD_MENU = "MENU";
@@ -45,7 +47,8 @@ public final class ScreenManager extends JPanel implements GamePanel.LevelCallba
         winOverlay = new WinOverlayPanel(this::nextLevel, this::replayLevel, this::showLevelSelect);
         endingPanel = new EndingPanel(progress, this::showLevelSelect, this::showMenu);
 
-        // JLayeredPane dipakai agar pop-up WIN tampil langsung di atas papan game beserta efek konfetinya.
+        // JLayeredPane dipakai agar pop-up WIN tampil langsung di atas papan game
+        // beserta efek konfetinya.
         JLayeredPane playLayer = new JLayeredPane() {
             @Override
             public void doLayout() {
@@ -184,7 +187,9 @@ public final class ScreenManager extends JPanel implements GamePanel.LevelCallba
         SwingUtilities.invokeLater(gamePanel::requestFocusInWindow);
     }
 
-    /** Membuka layar penutup & End Credits khusus setelah level terakhir selesai. */
+    /**
+     * Membuka layar penutup & End Credits khusus setelah level terakhir selesai.
+     */
     public void showEnding(LevelData level, int moves, int optimalMoves, int hintsUsed, int stars) {
         cancelEndingDelay();
         currentScreen = GameScreen.ENDING;
@@ -206,7 +211,8 @@ public final class ScreenManager extends JPanel implements GamePanel.LevelCallba
     }
 
     private void replayLevel() {
-        if (currentLevel == null) return;
+        if (currentLevel == null)
+            return;
         currentScreen = GameScreen.PLAYING;
         winOverlay.hideWin();
         gamePanel.restart();
@@ -221,7 +227,8 @@ public final class ScreenManager extends JPanel implements GamePanel.LevelCallba
         boolean unlockedNext = progress.completeLevel(level.number(), stars);
         boolean hasNext = LevelRepository.hasNext(level.number());
         if (!hasNext) {
-            // Level terakhir: beri jeda singkat untuk selebrasi konfeti lalu buka layar Ending & End Credits.
+            // Level terakhir: beri jeda singkat untuk selebrasi konfeti lalu buka layar
+            // Ending & End Credits.
             currentScreen = GameScreen.ENDING;
             cancelEndingDelay();
             endingDelayTimer = new Timer(850, e -> showEnding(level, moves, optimalMoves, hintsUsed, stars));
