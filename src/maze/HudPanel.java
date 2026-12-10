@@ -7,6 +7,8 @@ import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.RadialGradientPaint;
+import java.awt.Shape;
+import java.awt.Transparency;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
@@ -14,6 +16,7 @@ import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,6 +39,8 @@ public final class HudPanel {
         void restart();
         void toggleSound();
         void step(int dr, int dc);
+        /** Opsional: kembali ke layar Level Select atau Main Menu. */
+        default void navigateBack() {}
     }
 
     /** Status-line tone; maps to the dot colour. */
@@ -51,7 +56,7 @@ public final class HudPanel {
 
     // ------------------------------------------------------------------ controls
     private final Map<MazeGenerator.Preset, UIButton> segments = new LinkedHashMap<>();
-    private final UIButton hintBtn, backBtn, restartBtn, shiftBtn, newMazeBtn, soundBtn;
+    private final UIButton navBackBtn, hintBtn, backBtn, restartBtn, shiftBtn, newMazeBtn, soundBtn;
     private final UIButton playAgainBtn, overlayNewBtn;
     private final Map<String, UIButton> keycaps = new LinkedHashMap<>();
     private final String[][] keyGroups = {
@@ -79,6 +84,19 @@ public final class HudPanel {
     private boolean overlayVisible;
     private double overlayAge, overlayT;
     private int ovMoves, ovOptimal, ovHints, ovStars;
+    private boolean hasNavBack;
+    private boolean levelMode;
+    private boolean soundOn = true;
+    private String subtitleOverride;
+
+    // Cache ikon emblem header + objek scratch agar tidak alokasi ulang setiap frame.
+    private static final Color TITLE_SHADOW = new Color(0, 0, 0, 120);
+    private static final Color DIVIDER_LINE = new Color(255, 255, 255, 16);
+    private static final int BRAND_SIZE = 34;
+    private BufferedImage brandSprite;
+    private int brandTheme = -1, brandScaleKey = -1;
+    private final Ellipse2D.Double scratchDot = new Ellipse2D.Double();
+    private final Line2D.Double scratchLine = new Line2D.Double();
 
     public HudPanel(Actions actions) {
         for (MazeGenerator.Preset p : MazeGenerator.Preset.values()) {
@@ -90,6 +108,8 @@ public final class HudPanel {
             };
             segments.put(p, new UIButton(name, null, UIButton.Style.SEGMENT, () -> actions.selectPreset(p)));
         }
+        navBackBtn = new UIButton("← Pilih Level", null, UIButton.Style.SECONDARY, actions::navigateBack);
+        navBackBtn.setVisible(false);
         hintBtn = new UIButton("Hint", "H", UIButton.Style.SECONDARY, actions::hint);
         hintBtn.setIconColor(Theme.HINT);
         backBtn = new UIButton("Back", "B", UIButton.Style.SECONDARY, actions::backtrack);
@@ -138,8 +158,34 @@ public final class HudPanel {
     }
 
     public void setSoundOn(boolean on) {
+        soundOn = on;
         soundBtn.setLabel(on ? "SFX on" : "SFX off");
         soundBtn.setIconColor(on ? Theme.ACCENT : Theme.TEXT_DIM);
+    }
+
+    /** Menyesuaikan toolbar & subjudul saat GamePanel dijalankan dari ScreenManager. */
+    public void configureNavigation(boolean showBack, boolean levelMode, String backLabel, String subtitle) {
+        this.hasNavBack = showBack;
+        this.levelMode = levelMode;
+        this.subtitleOverride = subtitle;
+        navBackBtn.setVisible(showBack);
+        if (backLabel != null) navBackBtn.setLabel(backLabel);
+        for (UIButton b : segments.values()) b.setVisible(!levelMode);
+        newMazeBtn.setVisible(!levelMode);
+        shiftBtn.setVisible(!levelMode);
+        keycaps.get("N").setVisible(!levelMode);
+        keycaps.get("E").setVisible(!levelMode);
+        if (!levelMode) segX = -1;
+    }
+
+    /** Menyinkronkan warna titik indikator tombol setelah {@link Theme#apply(LevelTheme)} dipanggil. */
+    public void refreshThemeColors() {
+        hintBtn.setIconColor(Theme.HINT);
+        soundBtn.setIconColor(soundOn ? Theme.ACCENT : Theme.TEXT_DIM);
+    }
+
+    private boolean isKeyGroupVisible(String[] group) {
+        return !levelMode || (!"New".equals(group[0]) && !"Exit".equals(group[0]));
     }
 
     public void setStatus(String text, Tone t) {
@@ -184,6 +230,7 @@ public final class HudPanel {
             list.add(overlayNewBtn);
             list.add(playAgainBtn);
         }
+        if (hasNavBack) list.add(navBackBtn);
         list.addAll(segments.values());
         list.addAll(List.of(hintBtn, backBtn, restartBtn, shiftBtn, newMazeBtn, soundBtn));
         list.addAll(keycaps.values());
@@ -197,8 +244,11 @@ public final class HudPanel {
             list.add(playAgainBtn);
             list.add(overlayNewBtn);
         }
-        list.addAll(segments.values());
-        list.addAll(List.of(hintBtn, backBtn, restartBtn, shiftBtn, newMazeBtn, soundBtn));
+        if (navBackBtn.isVisible()) list.add(navBackBtn);
+        for (UIButton b : segments.values()) if (b.isVisible()) list.add(b);
+        for (UIButton b : List.of(hintBtn, backBtn, restartBtn, shiftBtn, newMazeBtn, soundBtn)) {
+            if (b.isVisible()) list.add(b);
+        }
         return list;
     }
 
@@ -246,9 +296,14 @@ public final class HudPanel {
         double sw = soundBtn.preferredWidth(g);
         soundBtn.bounds.setRect(header.getMaxX() - sw, header.getCenterY() - ch / 2, sw, ch);
 
-        // Toolbar left: segmented map picker.
-        double trackPad = 3;
+        // Toolbar left: optional back navigation + segmented map picker (hidden in level mode).
         double tx = toolbar.x + 8;
+        if (hasNavBack) {
+            double nbw = navBackBtn.preferredWidth(g);
+            navBackBtn.bounds.setRect(tx, toolbar.getCenterY() - ch / 2, nbw, ch);
+            tx += nbw + 10;
+        }
+        double trackPad = 3;
         double segH = ch - trackPad * 2;
         double x = tx + trackPad;
         for (UIButton b : segments.values()) {
@@ -262,6 +317,7 @@ public final class HudPanel {
         double rx = toolbar.getMaxX() - 8;
         UIButton[] right = { newMazeBtn, shiftBtn, restartBtn, backBtn, hintBtn };
         for (UIButton b : right) {
+            if (!b.isVisible()) continue;
             double bw = b.preferredWidth(g);
             rx -= bw;
             b.bounds.setRect(rx, toolbar.getCenterY() - ch / 2, bw, ch);
@@ -271,14 +327,18 @@ public final class HudPanel {
         // Footer right: keyboard legend.
         FontMetrics lf = g.getFontMetrics(Theme.KEY_LABEL);
         double total = 0;
+        int visibleGroups = 0;
         for (String[] group : keyGroups) {
+            if (!isKeyGroupVisible(group)) continue;
             total += groupWidth(g, group, lf) + 18;
+            visibleGroups++;
         }
-        total -= 18;
+        if (visibleGroups > 0) total -= 18;
         double kx = footer.getMaxX() - 16 - total;
         keysStartX = kx;
         double kh = 22;
         for (String[] group : keyGroups) {
+            if (!isKeyGroupVisible(group)) continue;
             for (int i = 1; i < group.length; i++) {
                 UIButton b = keycaps.get(group[i]);
                 double bw = b.preferredWidth(g);
@@ -306,29 +366,46 @@ public final class HudPanel {
 
     // ------------------------------------------------------------------ static chrome (cached by GamePanel)
     public void paintChrome(Graphics2D g) {
-        paintPanel(g, toolbar, Theme.PANEL, 14);
-        paintPanel(g, board, Theme.PANEL_INSET, 26);
-        paintPanel(g, footer, Theme.PANEL, 12);
+        paintPanel(g, toolbar, Theme.PANEL, 14, false);
+        paintPanel(g, board, Theme.PANEL_INSET, 26, true);
+        paintPanel(g, footer, Theme.PANEL, 12, false);
     }
 
-    private static void paintPanel(Graphics2D g, Rectangle2D r, Color fill, int shadowSize) {
-        double rad = Theme.RADIUS_PANEL;
-        // Soft shadow from stacked, expanding, very transparent shapes.
+    private static void paintPanel(Graphics2D g, Rectangle2D r, Color fill, int shadowSize, boolean inset) {
+        double rad = Theme.RADIUS_PANEL + 2;
         for (int i = shadowSize; i >= 1; i -= 2) {
             double k = 1 - i / (double) shadowSize;
-            g.setColor(new Color(0, 0, 0, (int) (4 + 10 * k * k)));
-            g.fill(new RoundRectangle2D.Double(r.getX() - i * 0.6, r.getY() - i * 0.35 + i * 0.5,
-                    r.getWidth() + i * 1.2, r.getHeight() + i * 0.7, rad + i, rad + i));
+            g.setColor(new Color(0, 0, 0, (int) (4 + 12 * k * k)));
+            g.fill(new RoundRectangle2D.Double(r.getX() - i * 0.6, r.getY() - i * 0.3 + i * 0.55,
+                    r.getWidth() + i * 1.2, r.getHeight() + i * 0.75, rad + i, rad + i));
+        }
+        // Subtle 3D underside rim for raised bars.
+        if (!inset) {
+            g.setColor(new Color(0, 0, 0, 145));
+            g.fill(new RoundRectangle2D.Double(r.getX(), r.getY() + 3.0, r.getWidth(), r.getHeight(), rad, rad));
         }
         RoundRectangle2D shape = new RoundRectangle2D.Double(r.getX(), r.getY(), r.getWidth(), r.getHeight(), rad, rad);
-        g.setColor(fill);
+        Color topFill = inset ? Theme.mix(fill, Color.BLACK, 0.22) : Theme.mix(fill, Color.WHITE, 0.05);
+        Color botFill = inset ? fill : Theme.mix(fill, Color.BLACK, 0.16);
+        g.setPaint(new GradientPaint(0, (float) r.getY(), topFill, 0, (float) r.getMaxY(), botFill));
         g.fill(shape);
-        // Faint top sheen + hairline border.
-        g.setPaint(new GradientPaint(0, (float) r.getY(), Theme.PANEL_HIGHLIGHT, 0, (float) (r.getY() + 40), new Color(255, 255, 255, 0)));
-        g.fill(shape);
-        g.setStroke(new BasicStroke(1f));
-        g.setColor(Theme.PANEL_BORDER);
-        g.draw(new RoundRectangle2D.Double(r.getX() + 0.5, r.getY() + 0.5, r.getWidth() - 1, r.getHeight() - 1, rad, rad));
+
+        if (inset) {
+            // Soft sunken top lip shading inside the board frame.
+            g.setPaint(new GradientPaint(0, (float) r.getY(), new Color(0, 0, 0, 75),
+                    0, (float) (r.getY() + 28), new Color(0, 0, 0, 0)));
+            g.fill(shape);
+        } else {
+            g.setPaint(new GradientPaint(0, (float) r.getY(), new Color(255, 255, 255, 18),
+                    0, (float) (r.getY() + 26), new Color(255, 255, 255, 0)));
+            g.fill(shape);
+        }
+        g.setStroke(new BasicStroke(1.2f));
+        g.setColor(new Color(0, 0, 0, 140));
+        g.draw(new RoundRectangle2D.Double(r.getX() + 0.4, r.getY() + 0.4, r.getWidth() - 0.8, r.getHeight() - 0.8, rad, rad));
+        g.setStroke(new BasicStroke(1.0f));
+        g.setColor(Theme.mix(Theme.PANEL_BORDER, Theme.alpha(Theme.ACCENT, 65), inset ? 0.22 : 0.30));
+        g.draw(new RoundRectangle2D.Double(r.getX() + 1.4, r.getY() + 1.4, r.getWidth() - 2.8, r.getHeight() - 2.8, rad - 1, rad - 1));
     }
 
     // ------------------------------------------------------------------ dynamic HUD
@@ -339,33 +416,50 @@ public final class HudPanel {
     }
 
     private void paintHeader(Graphics2D g, double time) {
-        // Brand mark: a tiny version of the player's light.
         double mx = header.x + 9;
         double my = header.y + 21;
-        double pulse = 0.5 + 0.5 * Math.sin(time * 3.1);
-        float gr = (float) (13 + 2 * pulse);
-        g.setPaint(new RadialGradientPaint(new Point2D.Double(mx, my), gr, new float[] { 0f, 1f },
-                new Color[] { Theme.alpha(Theme.ACCENT, 120), Theme.alpha(Theme.ACCENT, 0) }));
-        g.fill(new Ellipse2D.Double(mx - gr, my - gr, gr * 2, gr * 2));
-        g.setPaint(new RadialGradientPaint(new Point2D.Double(mx - 1.5, my - 1.5), 7f, new float[] { 0f, 0.5f, 1f },
-                new Color[] { Theme.ACCENT_CORE, Theme.ACCENT, Theme.ACCENT_DEEP }));
-        g.fill(new Ellipse2D.Double(mx - 5.5, my - 5.5, 11, 11));
+        double scale = Math.max(1.0, g.getTransform().getScaleX());
+        int sk = (int) Math.round(scale * 100);
+        if (brandSprite == null || brandTheme != Theme.themeVersion() || brandScaleKey != sk) {
+            brandTheme = Theme.themeVersion();
+            brandScaleKey = sk;
+            brandSprite = Theme.compatibleImage(g.getDeviceConfiguration(),
+                    (int) Math.ceil(BRAND_SIZE * scale), (int) Math.ceil(BRAND_SIZE * scale), Transparency.TRANSLUCENT);
+            Graphics2D bg = brandSprite.createGraphics();
+            Theme.quality(bg);
+            bg.scale(scale, scale);
+            double c = BRAND_SIZE * 0.5;
+            bg.setPaint(new RadialGradientPaint(new Point2D.Double(c, c), 15f, new float[] { 0f, 1f },
+                    new Color[] { Theme.alpha(Theme.ACCENT, 125), Theme.alpha(Theme.ACCENT, 0) }));
+            bg.fill(new Ellipse2D.Double(c - 15, c - 15, 30, 30));
+            bg.setPaint(new RadialGradientPaint(new Point2D.Double(c - 1.5, c - 1.5), 7f, new float[] { 0f, 0.5f, 1f },
+                    new Color[] { Theme.ACCENT_CORE, Theme.ACCENT, Theme.ACCENT_DEEP }));
+            bg.fill(new Ellipse2D.Double(c - 5.5, c - 5.5, 11, 11));
+            bg.dispose();
+        }
+        g.drawImage(brandSprite, (int) Math.round(mx - BRAND_SIZE * 0.5), (int) Math.round(my - BRAND_SIZE * 0.5),
+                BRAND_SIZE, BRAND_SIZE, null);
 
         double tx = header.x + 28;
         g.setFont(Theme.TITLE);
+        g.setColor(TITLE_SHADOW);
+        g.drawString("Maze Escape", (float) tx, (float) (header.y + 34));
         g.setColor(Theme.TEXT);
         g.drawString("Maze Escape", (float) tx, (float) (header.y + 32));
         g.setFont(Theme.SUBTITLE);
         g.setColor(Theme.TEXT_MUTED);
-        g.drawString("An ancient labyrinth at night · find the gate, BFS knows the way",
-                (float) tx, (float) (header.y + 52));
+        String subtitle = subtitleOverride != null
+                ? subtitleOverride
+                : "An ancient labyrinth at night · find the gate, BFS knows the way";
+        g.drawString(subtitle, (float) tx, (float) (header.y + 52));
 
         // Stats: big number, small label underneath.
         double right = soundBtn.bounds.x - 26;
         right = paintStat(g, right, "Hints", hints, hintsPop, Theme.HINT);
-        g.setColor(new Color(255, 255, 255, 16));
-        g.setStroke(new BasicStroke(1f));
-        g.draw(new Line2D.Double(right + 13, header.y + 12, right + 13, header.y + 50));
+        g.setColor(DIVIDER_LINE);
+        g.setStroke(Theme.STROKE_1);
+        scratchLine.setLine(right + 13, header.y + 12, right + 13, header.y + 50);
+        g.draw(scratchLine);
         paintStat(g, right - 4, "Moves", moves, movesPop, Theme.ACCENT);
         soundBtn.paint(g);
     }
@@ -398,36 +492,40 @@ public final class HudPanel {
     }
 
     private void paintToolbar(Graphics2D g) {
-        double r = Theme.RADIUS_BUTTON + 2;
-        g.setColor(new Color(0, 0, 0, 80));
-        g.fill(new RoundRectangle2D.Double(segTrack.x, segTrack.y, segTrack.width, segTrack.height, r, r));
-        g.setColor(new Color(255, 255, 255, 10));
-        g.setStroke(new BasicStroke(1f));
-        g.draw(new RoundRectangle2D.Double(segTrack.x + 0.5, segTrack.y + 0.5, segTrack.width - 1, segTrack.height - 1, r, r));
+        navBackBtn.paint(g);
+        if (!levelMode) {
+            double r = Theme.RADIUS_BUTTON + 2;
+            g.setColor(new Color(0, 0, 0, 80));
+            g.fill(new RoundRectangle2D.Double(segTrack.x, segTrack.y, segTrack.width, segTrack.height, r, r));
+            g.setColor(new Color(255, 255, 255, 10));
+            g.setStroke(new BasicStroke(1f));
+            g.draw(new RoundRectangle2D.Double(segTrack.x + 0.5, segTrack.y + 0.5, segTrack.width - 1, segTrack.height - 1, r, r));
 
-        // Sliding "active" pill.
-        UIButton any = segments.values().iterator().next();
-        if (segX >= 0) {
-            RoundRectangle2D pill = new RoundRectangle2D.Double(segX, any.bounds.y, segW, any.bounds.height,
-                    Theme.RADIUS_BUTTON, Theme.RADIUS_BUTTON);
-            g.setColor(new Color(0, 0, 0, 70));
-            g.fill(new RoundRectangle2D.Double(segX, any.bounds.y + 1.5, segW, any.bounds.height,
-                    Theme.RADIUS_BUTTON, Theme.RADIUS_BUTTON));
-            g.setPaint(new GradientPaint(0, (float) any.bounds.y, new Color(64, 76, 98),
-                    0, (float) any.bounds.getMaxY(), new Color(44, 54, 72)));
-            g.fill(pill);
-            g.setColor(new Color(255, 255, 255, 26));
-            g.draw(pill);
-            double dotR = 2;
-            g.setColor(Theme.ACCENT);
-            g.fill(new Ellipse2D.Double(segX + segW / 2 - dotR, any.bounds.getMaxY() - 5 - dotR, dotR * 2, dotR * 2));
+            // Sliding "active" pill.
+            UIButton any = segments.values().iterator().next();
+            if (segX >= 0) {
+                RoundRectangle2D pill = new RoundRectangle2D.Double(segX, any.bounds.y, segW, any.bounds.height,
+                        Theme.RADIUS_BUTTON, Theme.RADIUS_BUTTON);
+                g.setColor(new Color(0, 0, 0, 70));
+                g.fill(new RoundRectangle2D.Double(segX, any.bounds.y + 1.5, segW, any.bounds.height,
+                        Theme.RADIUS_BUTTON, Theme.RADIUS_BUTTON));
+                g.setPaint(new GradientPaint(0, (float) any.bounds.y, new Color(64, 76, 98),
+                        0, (float) any.bounds.getMaxY(), new Color(44, 54, 72)));
+                g.fill(pill);
+                g.setColor(new Color(255, 255, 255, 26));
+                g.draw(pill);
+                double dotR = 2;
+                g.setColor(Theme.ACCENT);
+                g.fill(new Ellipse2D.Double(segX + segW / 2 - dotR, any.bounds.getMaxY() - 5 - dotR, dotR * 2, dotR * 2));
+            }
+            for (UIButton b : segments.values()) b.paint(g);
         }
-        for (UIButton b : segments.values()) b.paint(g);
 
+        double metaAnchor = levelMode ? (hasNavBack ? navBackBtn.bounds.getMaxX() : toolbar.x + 8) : segTrack.getMaxX();
         g.setFont(Theme.META);
         g.setColor(Theme.TEXT_DIM);
         FontMetrics fm = g.getFontMetrics();
-        g.drawString(sizeLabel + " grid", (float) (segTrack.getMaxX() + 14),
+        g.drawString(sizeLabel + " grid", (float) (metaAnchor + 14),
                 (float) (toolbar.getCenterY() + (fm.getAscent() - fm.getDescent()) / 2.0));
 
         hintBtn.paint(g);
@@ -442,32 +540,43 @@ public final class HudPanel {
         double dx = footer.x + 20;
         double e = Theme.easeOutCubic(messageAge / Theme.STATUS_FADE);
 
-        // Status dot cross-fades between tones.
-        Color dot = Theme.mix(toneColor(prevTone), toneColor(tone), e);
+        // Status dot cross-fades between tones (tanpa alokasi Color saat sudah diam).
+        Color dot = e >= 1 ? toneColor(tone) : Theme.mix(toneColor(prevTone), toneColor(tone), e);
         double glow = 7 + 3 * (1 - e);
-        g.setColor(Theme.alpha(dot, 50));
-        g.fill(new Ellipse2D.Double(dx - glow, cy - glow, glow * 2, glow * 2));
+        java.awt.Composite oldComp = g.getComposite();
         g.setColor(dot);
-        g.fill(new Ellipse2D.Double(dx - 3.5, cy - 3.5, 7, 7));
+        g.setComposite(Theme.alphaComposite(0.20));
+        scratchDot.setFrame(dx - glow, cy - glow, glow * 2, glow * 2);
+        g.fill(scratchDot);
+        g.setComposite(oldComp);
+        scratchDot.setFrame(dx - 3.5, cy - 3.5, 7, 7);
+        g.fill(scratchDot);
 
         double textX = dx + 16;
         double maxW = keysStartX - 24 - textX;
         g.setFont(Theme.STATUS);
         FontMetrics fm = g.getFontMetrics();
         double base = cy + (fm.getAscent() - fm.getDescent()) / 2.0;
-        Graphics2D tg = (Graphics2D) g.create();
-        tg.clip(new Rectangle2D.Double(textX, footer.y, Math.max(0, maxW), footer.height));
+        Shape oldClip = g.getClip();
+        g.clipRect((int) Math.floor(textX), (int) Math.floor(footer.y), Math.max(0, (int) Math.ceil(maxW)), (int) Math.ceil(footer.height));
         if (e < 1 && !prevMessage.isEmpty()) {
-            tg.setColor(Theme.alpha(Theme.TEXT_MUTED, (int) (255 * (1 - Math.min(1, e * 1.6)))));
-            tg.drawString(ellipsize(prevMessage, fm, maxW), (float) textX, (float) (base - 6 * e));
+            g.setColor(Theme.TEXT_MUTED);
+            g.setComposite(Theme.alphaComposite(1 - Math.min(1, e * 1.6)));
+            g.drawString(ellipsize(prevMessage, fm, maxW), (float) textX, (float) (base - 6 * e));
+            g.setColor(Theme.TEXT);
+            g.setComposite(Theme.alphaComposite(e));
+            g.drawString(ellipsize(message, fm, maxW), (float) textX, (float) (base + 7 * (1 - e)));
+            g.setComposite(oldComp);
+        } else {
+            g.setColor(Theme.TEXT);
+            g.drawString(ellipsize(message, fm, maxW), (float) textX, (float) base);
         }
-        tg.setColor(Theme.alpha(Theme.TEXT, (int) (255 * e)));
-        tg.drawString(ellipsize(message, fm, maxW), (float) textX, (float) (base + 7 * (1 - e)));
-        tg.dispose();
+        g.setClip(oldClip);
 
         // Keyboard legend.
         FontMetrics lf = g.getFontMetrics(Theme.KEY_LABEL);
         for (String[] group : keyGroups) {
+            if (!isKeyGroupVisible(group)) continue;
             UIButton lastKey = keycaps.get(group[group.length - 1]);
             for (int i = 1; i < group.length; i++) keycaps.get(group[i]).paint(g);
             g.setFont(Theme.KEY_LABEL);

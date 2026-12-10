@@ -6,10 +6,14 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
+import java.awt.Shape;
+import java.awt.Transparency;
+import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
 
 /**
  * A self-drawn button (no JButton). Supports default, hover, pressed, keyboard-focus and
@@ -36,6 +40,13 @@ public final class UIButton {
     public final Rectangle2D.Double bounds = new Rectangle2D.Double();
     private boolean hovered, pressed, focused, active, visible = true;
     private double hoverAnim, pressAnim, focusAnim, activeAnim, flashAnim;
+
+    // Cache sprite untuk kondisi tombol diam agar tidak membuat GradientPaint/Stroke tiap frame.
+    private static final int CACHE_PAD = 12;
+    private BufferedImage cache;
+    private int cacheW = -1, cacheH = -1, cacheScaleKey = -1, cacheTheme = -1, cacheFlags = -1;
+    private String cacheLabel;
+    private Color cacheIcon;
 
     public UIButton(String label, String shortcut, Style style, Runnable action) {
         this.label = label;
@@ -71,11 +82,25 @@ public final class UIButton {
     }
 
     public void update(double dt) {
-        hoverAnim = Theme.approach(hoverAnim, hovered ? 1 : 0, 18, dt);
-        pressAnim = Theme.approach(pressAnim, pressed ? 1 : 0, 30, dt);
-        focusAnim = Theme.approach(focusAnim, focused ? 1 : 0, 16, dt);
-        activeAnim = Theme.approach(activeAnim, active ? 1 : 0, 14, dt);
+        hoverAnim = snap(Theme.approach(hoverAnim, hovered ? 1 : 0, 18, dt));
+        pressAnim = snap(Theme.approach(pressAnim, pressed ? 1 : 0, 30, dt));
+        focusAnim = snap(Theme.approach(focusAnim, focused ? 1 : 0, 16, dt));
+        activeAnim = snap(Theme.approach(activeAnim, active ? 1 : 0, 14, dt));
         flashAnim = Math.max(0, flashAnim - dt * 5);
+    }
+
+    private static double snap(double v) {
+        if (v < 0.004) return 0;
+        if (v > 0.996) return 1;
+        return v;
+    }
+
+    private boolean isSettled() {
+        return (hoverAnim == 0 || hoverAnim == 1)
+                && (pressAnim == 0 || pressAnim == 1)
+                && (focusAnim == 0 || focusAnim == 1)
+                && (activeAnim == (active ? 1 : 0))
+                && flashAnim == 0;
     }
 
     // ------------------------------------------------------------------ sizing
@@ -98,7 +123,44 @@ public final class UIButton {
 
     // ------------------------------------------------------------------ painting
     public void paint(Graphics2D g) {
-        if (!visible) return;
+        if (!visible || bounds.width <= 0 || bounds.height <= 0) return;
+        if (isSettled()) {
+            int bw = (int) Math.ceil(bounds.width);
+            int bh = (int) Math.ceil(bounds.height);
+            double scale = Math.max(1.0, g.getTransform().getScaleX());
+            int scaleKey = (int) Math.round(scale * 100);
+            int flags = (hoverAnim == 1 ? 1 : 0) | (pressAnim == 1 ? 2 : 0)
+                    | (focusAnim == 1 ? 4 : 0) | (active ? 8 : 0);
+            int tv = Theme.themeVersion();
+            if (cache == null || bw != cacheW || bh != cacheH || scaleKey != cacheScaleKey
+                    || tv != cacheTheme || flags != cacheFlags
+                    || !label.equals(cacheLabel) || cacheIcon != iconColor) {
+                cacheW = bw;
+                cacheH = bh;
+                cacheScaleKey = scaleKey;
+                cacheTheme = tv;
+                cacheFlags = flags;
+                cacheLabel = label;
+                cacheIcon = iconColor;
+                int lw = bw + CACHE_PAD * 2;
+                int lh = bh + CACHE_PAD * 2;
+                cache = Theme.compatibleImage(g.getDeviceConfiguration(),
+                        (int) Math.ceil(lw * scale), (int) Math.ceil(lh * scale), Transparency.TRANSLUCENT);
+                Graphics2D cg = cache.createGraphics();
+                Theme.quality(cg);
+                cg.scale(scale, scale);
+                cg.translate(CACHE_PAD - bounds.x, CACHE_PAD - bounds.y);
+                paintDirect(cg);
+                cg.dispose();
+            }
+            g.drawImage(cache, (int) Math.round(bounds.x) - CACHE_PAD, (int) Math.round(bounds.y) - CACHE_PAD,
+                    bw + CACHE_PAD * 2, bh + CACHE_PAD * 2, null);
+            return;
+        }
+        paintDirect(g);
+    }
+
+    private void paintDirect(Graphics2D g) {
         double press = Math.max(pressAnim, flashAnim);
         switch (style) {
             case PRIMARY -> paintPrimary(g, press);
@@ -108,7 +170,7 @@ public final class UIButton {
         }
         if (focusAnim > 0.02) {
             double grow = 3 + 2 * (1 - focusAnim);
-            g.setStroke(new BasicStroke(2f));
+            g.setStroke(Theme.STROKE_2);
             g.setColor(Theme.alpha(Theme.ACCENT, (int) (210 * focusAnim)));
             double r = radius() + grow * 2;
             g.draw(new RoundRectangle2D.Double(bounds.x - grow, bounds.y - grow,
@@ -117,44 +179,111 @@ public final class UIButton {
     }
 
     private double radius() {
-        return style == Style.KEYCAP ? Theme.RADIUS_KEYCAP : Theme.RADIUS_BUTTON;
+        return style == Style.KEYCAP ? Theme.RADIUS_KEYCAP + 1 : Theme.RADIUS_BUTTON + 3;
     }
 
     private RoundRectangle2D shape(double dy) {
         return new RoundRectangle2D.Double(bounds.x, bounds.y + dy, bounds.width, bounds.height, radius(), radius());
     }
 
-    private void paintPrimary(Graphics2D g, double press) {
-        double dy = press;
-        // Soft accent bloom that grows on hover.
+    private void paintPrimary(Graphics2D g0, double press) {
+        Graphics2D g = (Graphics2D) g0.create();
+        double s = 1.0 + 0.020 * hoverAnim - 0.022 * press;
+        double cx = bounds.getCenterX();
+        double cy = bounds.getCenterY();
+        g.translate(cx, cy);
+        g.scale(s, s);
+        g.translate(-cx, -cy);
+
+        double skirt = 3.5;
+        double dy = press * 2.8 - hoverAnim * 0.6;
+        double rad = radius();
+
+        // Soft drop shadow + luminous accent hover bloom.
+        g.setColor(new Color(0, 0, 0, (int) (115 - 35 * press)));
+        g.fill(new RoundRectangle2D.Double(bounds.x, bounds.y + skirt + 2.5, bounds.width, bounds.height, rad, rad));
         for (int i = 4; i >= 1; i--) {
-            double grow = i * 2.2;
-            g.setColor(Theme.alpha(Theme.ACCENT, (int) ((10 + 14 * hoverAnim) / i)));
-            g.fill(new RoundRectangle2D.Double(bounds.x - grow, bounds.y - grow + 2, bounds.width + grow * 2,
-                    bounds.height + grow * 2, radius() + grow * 2, radius() + grow * 2));
+            double grow = i * 2.3;
+            g.setColor(Theme.alpha(Theme.ACCENT, (int) ((11 + 16 * hoverAnim) / i)));
+            g.fill(new RoundRectangle2D.Double(bounds.x - grow, bounds.y + dy - grow + 2, bounds.width + grow * 2,
+                    bounds.height + grow * 2, rad + grow * 1.6, rad + grow * 1.6));
         }
-        Color top = Theme.mix(Theme.ACCENT, Color.WHITE, 0.12 * hoverAnim);
-        Color bottom = Theme.mix(Theme.mix(Theme.ACCENT, Theme.ACCENT_DEEP, 0.45), Color.BLACK, 0.18 * press);
-        g.setPaint(new GradientPaint(0, (float) bounds.y, top, 0, (float) bounds.getMaxY(), bottom));
-        g.fill(shape(dy));
-        g.setColor(new Color(255, 255, 255, 70));
-        g.setStroke(new BasicStroke(1f));
-        g.draw(new RoundRectangle2D.Double(bounds.x + 0.5, bounds.y + dy + 0.5, bounds.width - 1,
-                bounds.height - 1, radius(), radius()));
-        paintLabelWithShortcut(g, Theme.TEXT_ON_ACCENT, Theme.alpha(Theme.TEXT_ON_ACCENT, 150), dy, true);
+
+        // Tactile extruded 3D bottom lip.
+        Color baseColor = Theme.mix(Theme.ACCENT_DEEP, Color.BLACK, 0.34);
+        g.setColor(baseColor);
+        g.fill(new RoundRectangle2D.Double(bounds.x, bounds.y + skirt, bounds.width, bounds.height, rad, rad));
+
+        // Main rounded satin cap gradient.
+        RoundRectangle2D face = shape(dy);
+        Color top = Theme.mix(Theme.ACCENT, Color.WHITE, 0.16 + 0.12 * hoverAnim);
+        Color bottom = Theme.mix(Theme.mix(Theme.ACCENT, Theme.ACCENT_DEEP, 0.56), Color.BLACK, 0.16 * press);
+        g.setPaint(new GradientPaint(0, (float) (bounds.y + dy), top, 0, (float) (bounds.getMaxY() + dy), bottom));
+        g.fill(face);
+
+        // Soft upper cartoon-realistic glossy highlight band.
+        Shape oldClip = g.getClip();
+        g.clip(face);
+        g.setPaint(new GradientPaint(0, (float) (bounds.y + dy), new Color(255, 255, 255, (int) (78 + 26 * hoverAnim)),
+                0, (float) (bounds.y + dy + bounds.height * 0.48), new Color(255, 255, 255, 8)));
+        g.fill(new RoundRectangle2D.Double(bounds.x + 2, bounds.y + dy + 1, bounds.width - 4,
+                bounds.height * 0.48, rad * 0.85, rad * 0.85));
+        g.setClip(oldClip);
+
+        // Inner top catch-light & crisp dark stylized contour rim.
+        g.setStroke(Theme.STROKE_1_1);
+        g.setColor(Theme.alpha(Theme.ACCENT_CORE, 170));
+        g.draw(new RoundRectangle2D.Double(bounds.x + 1.1, bounds.y + dy + 1.1, bounds.width - 2.2,
+                bounds.height - 2.2, Math.max(2, rad - 1), Math.max(2, rad - 1)));
+        g.setStroke(Theme.STROKE_1_25);
+        g.setColor(new Color(0, 0, 0, 125));
+        g.draw(new RoundRectangle2D.Double(bounds.x + 0.4, bounds.y + dy + 0.4, bounds.width - 0.8,
+                bounds.height - 0.8, rad, rad));
+
+        paintLabelWithShortcut(g, Theme.TEXT_ON_ACCENT, Theme.alpha(Theme.TEXT_ON_ACCENT, 160), dy, true);
+        g.dispose();
     }
 
-    private void paintSecondary(Graphics2D g, double press) {
-        double dy = press;
-        int fill = (int) (9 + 9 * hoverAnim - 4 * press);
-        g.setColor(new Color(255, 255, 255, Math.max(0, fill)));
-        g.fill(shape(dy));
-        g.setStroke(new BasicStroke(1f));
-        g.setColor(new Color(255, 255, 255, (int) (16 + 22 * hoverAnim)));
-        g.draw(new RoundRectangle2D.Double(bounds.x + 0.5, bounds.y + dy + 0.5, bounds.width - 1,
-                bounds.height - 1, radius(), radius()));
-        Color text = Theme.mix(Theme.mix(Theme.TEXT_MUTED, Theme.TEXT, 0.55), Theme.TEXT, hoverAnim);
+    private void paintSecondary(Graphics2D g0, double press) {
+        Graphics2D g = (Graphics2D) g0.create();
+        double s = 1.0 + 0.014 * hoverAnim - 0.018 * press;
+        double cx = bounds.getCenterX();
+        double cy = bounds.getCenterY();
+        g.translate(cx, cy);
+        g.scale(s, s);
+        g.translate(-cx, -cy);
+
+        double skirt = 2.4;
+        double dy = press * 2.0 - hoverAnim * 0.4;
+        double rad = radius();
+
+        // Grounded shadow + slim extruded lip for raised glass-stone feel.
+        g.setColor(new Color(0, 0, 0, (int) (90 - 28 * press)));
+        g.fill(new RoundRectangle2D.Double(bounds.x, bounds.y + skirt + 1.8, bounds.width, bounds.height, rad, rad));
+        g.setColor(Theme.mix(Theme.BG_EDGE, Color.BLACK, 0.35));
+        g.fill(new RoundRectangle2D.Double(bounds.x, bounds.y + skirt, bounds.width, bounds.height, rad, rad));
+
+        RoundRectangle2D face = shape(dy);
+        Color top = Theme.mix(new Color(255, 255, 255, (int) (22 + 16 * hoverAnim)),
+                Theme.alpha(Theme.ACCENT, 26), hoverAnim * 0.45);
+        Color bottom = new Color(255, 255, 255, (int) (7 + 7 * hoverAnim));
+        g.setColor(Theme.alpha(Theme.BG_CENTER, 200));
+        g.fill(face);
+        g.setPaint(new GradientPaint(0, (float) (bounds.y + dy), top, 0, (float) (bounds.getMaxY() + dy), bottom));
+        g.fill(face);
+
+        // Soft upper bevel sheen + rim brightened by zone accent on hover.
+        g.setStroke(Theme.STROKE_1);
+        g.setColor(Theme.mix(new Color(255, 255, 255, 38), Theme.alpha(Theme.ACCENT, 135), hoverAnim * 0.72));
+        g.draw(new RoundRectangle2D.Double(bounds.x + 1.0, bounds.y + dy + 1.0, bounds.width - 2.0,
+                bounds.height - 2.0, Math.max(2, rad - 1), Math.max(2, rad - 1)));
+        g.setColor(new Color(0, 0, 0, 130));
+        g.draw(new RoundRectangle2D.Double(bounds.x + 0.3, bounds.y + dy + 0.3, bounds.width - 0.6,
+                bounds.height - 0.6, rad, rad));
+
+        Color text = Theme.mix(Theme.mix(Theme.TEXT_MUTED, Theme.TEXT, 0.62), Theme.TEXT, hoverAnim);
         paintLabelWithShortcut(g, text, Theme.TEXT_DIM, dy, false);
+        g.dispose();
     }
 
     private void paintSegment(Graphics2D g) {
@@ -177,7 +306,7 @@ public final class UIButton {
         Color bottom = Theme.mix(new Color(30, 37, 50), Theme.ACCENT_DEEP, 0.35 * press);
         g.setPaint(new GradientPaint(0, (float) bounds.y, top, 0, (float) bounds.getMaxY(), bottom));
         g.fill(shape(dy));
-        g.setStroke(new BasicStroke(1f));
+        g.setStroke(Theme.STROKE_1);
         g.setColor(new Color(255, 255, 255, (int) (22 + 30 * hoverAnim)));
         g.draw(new RoundRectangle2D.Double(bounds.x + 0.5, bounds.y + dy + 0.5, bounds.width - 1,
                 bounds.height - 1, radius(), radius()));

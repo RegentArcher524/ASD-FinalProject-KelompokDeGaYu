@@ -1,18 +1,18 @@
 package maze;
 
-import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RadialGradientPaint;
+import java.awt.RenderingHints;
+import java.awt.Transparency;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
-import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -31,8 +31,18 @@ import javax.swing.Timer;
  * visual layers ({@link MazeRenderer}, {@link Player}, {@link Particle}, {@link HudPanel}).
  */
 public final class GamePanel extends JPanel implements HudPanel.Actions {
+    /** Callback opsional untuk integrasi dengan {@link ScreenManager} (mode level). */
+    public interface LevelCallbacks {
+        void onLevelWon(LevelData level, int moves, int optimalMoves, int hintsUsed, int stars);
+        void onBackRequested();
+    }
+
     private GameState game;
     private MazeGenerator.Preset activePreset = MazeGenerator.Preset.DEMO;
+    private LevelCallbacks levelCallbacks;
+    private LevelData currentLevel;
+    private boolean inputEnabled = true;
+    private final Timer loopTimer;
     private Cell hint;
     private int hintsUsed;
     private int optimalMoves = -1;
@@ -57,6 +67,7 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
     private BufferedImage background;
     private int bgW, bgH;
     private double bgScale;
+    private int bgThemeVersion = -1;
 
     private UIButton pressedButton;
 
@@ -75,9 +86,63 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
         player.snapTo(game.player());
         hud.setStatus("Guide the light to the glowing gate. Arrow keys or WASD to move.", HudPanel.Tone.ACCENT);
 
-        Timer timer = new Timer(16, e -> tick());
-        timer.setCoalesce(true);
-        timer.start();
+        loopTimer = new Timer(16, e -> tick());
+        loopTimer.setCoalesce(true);
+        loopTimer.start();
+    }
+
+    public void setLevelCallbacks(LevelCallbacks callbacks) {
+        this.levelCallbacks = callbacks;
+    }
+
+    public void setInputEnabled(boolean enabled) {
+        this.inputEnabled = enabled;
+    }
+
+    public void setLoopRunning(boolean running) {
+        if (running) {
+            lastNanos = 0;
+            if (!loopTimer.isRunning()) loopTimer.start();
+        } else {
+            loopTimer.stop();
+        }
+    }
+
+    /** Memuat peta level tetap beserta penyesuaian tema & HUD mode level. */
+    public void startLevel(LevelData level) {
+        this.currentLevel = level;
+        renderer.setFinalLevelExit(!LevelRepository.hasNext(level.number()));
+        setBackground(Theme.BG_EDGE);
+        background = null;
+        hud.configureNavigation(true, true, "← Pilih Level", level.subtitle());
+        hud.refreshThemeColors();
+        loadMaze(level.toMaze(), "Level " + level.number() + " · " + level.theme().zoneName
+                + ". Gunakan Panah atau WASD untuk bergerak.");
+        renderer.clearTransition();
+    }
+
+    /** Membuka kembali mode bebas (generator peta acak) dengan tampilan bawaan. */
+    public void startFreePlay() {
+        this.currentLevel = null;
+        renderer.setFinalLevelExit(false);
+        setBackground(Theme.BG_EDGE);
+        background = null;
+        hud.configureNavigation(true, false, "← Menu", null);
+        hud.refreshThemeColors();
+        loadMaze(MazeGenerator.create(activePreset),
+                activePreset.isFixedDemo() ? "Loaded the classic demo map." : "Generated " + activePreset + ".");
+        renderer.clearTransition();
+    }
+
+    @Override
+    public void navigateBack() {
+        for (UIButton b : hud.allButtons()) {
+            b.setHovered(false);
+            b.setPressed(false);
+        }
+        if (levelCallbacks != null) {
+            levelCallbacks.onBackRequested();
+        }
     }
 
     @Override
@@ -129,6 +194,7 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
         getActionMap().put(name, new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
+                if (!isShowing() || !inputEnabled) return;
                 action.run();
             }
         });
@@ -289,7 +355,12 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
                 ? String.format("Escaped in %d moves. Shortest BFS route: %d.", game.moves(), optimalMoves)
                 : String.format("Escaped in %d moves.", game.moves());
         status(summary, HudPanel.Tone.ACCENT);
-        hud.showOverlay(game.moves(), optimalMoves, hintsUsed, stars(game.moves(), optimalMoves));
+        int earnedStars = stars(game.moves(), optimalMoves);
+        if (currentLevel != null && levelCallbacks != null) {
+            levelCallbacks.onLevelWon(currentLevel, game.moves(), optimalMoves, hintsUsed, earnedStars);
+        } else {
+            hud.showOverlay(game.moves(), optimalMoves, hintsUsed, earnedStars);
+        }
     }
 
     /** 3 stars = BFS-optimal, 2 = within 50% of optimal, 1 = escaped. */
@@ -368,12 +439,14 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
 
     @Override
     public void newMaze() {
+        if (currentLevel != null) return;
         Maze generated = MazeGenerator.generate(activePreset.rows(), activePreset.cols());
         loadMaze(generated, "Generated a new " + generated.width() + "×" + generated.height() + " maze.");
     }
 
     @Override
     public void selectPreset(MazeGenerator.Preset preset) {
+        if (currentLevel != null) return;
         activePreset = preset;
         hud.setActivePreset(preset);
         loadMaze(MazeGenerator.create(preset),
@@ -382,6 +455,7 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
 
     @Override
     public void shiftExit() {
+        if (currentLevel != null) return;
         Maze shifted = MazeGenerator.relocateExit(game.maze());
         loadMaze(shifted, "The gate moved to (" + shifted.exit().row() + "," + shifted.exit().col() + ").");
     }
@@ -461,7 +535,7 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = (Graphics2D) g0.create();
-        Theme.quality(g);
+        Theme.fastFrame(g);
         double scale = g.getTransform().getScaleX();
         int w = getWidth();
         int h = getHeight();
@@ -475,12 +549,14 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
     }
 
     private void paintBackground(Graphics2D g, int w, int h, double scale) {
-        if (background == null || w != bgW || h != bgH || scale != bgScale) {
+        if (background == null || w != bgW || h != bgH || scale != bgScale
+                || bgThemeVersion != Theme.themeVersion()) {
             bgW = w;
             bgH = h;
             bgScale = scale;
-            background = new BufferedImage(Math.max(1, (int) Math.ceil(w * scale)),
-                    Math.max(1, (int) Math.ceil(h * scale)), BufferedImage.TYPE_INT_RGB);
+            bgThemeVersion = Theme.themeVersion();
+            background = Theme.compatibleImage(g.getDeviceConfiguration(),
+                    (int) Math.ceil(w * scale), (int) Math.ceil(h * scale), Transparency.OPAQUE);
             Graphics2D bg = background.createGraphics();
             Theme.quality(bg);
             bg.scale(scale, scale);
@@ -513,8 +589,10 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
         renderer.layout(board, maze);
 
         Graphics2D bg = (Graphics2D) g.create();
-        bg.clip(new RoundRectangle2D.Double(board.getX(), board.getY(), board.getWidth(), board.getHeight(),
-                Theme.RADIUS_PANEL, Theme.RADIUS_PANEL));
+        // Clip persegi jauh lebih cepat daripada RoundRectangle2D karena menghindari alpha-mask CPU per piksel.
+        bg.clipRect((int) Math.floor(board.getX()) + 1, (int) Math.floor(board.getY()) + 1,
+                Math.max(0, (int) Math.ceil(board.getWidth()) - 2),
+                Math.max(0, (int) Math.ceil(board.getHeight()) - 2));
         renderer.paintPrevious(bg);
 
         double cell = renderer.cell();
@@ -525,12 +603,13 @@ public final class GamePanel extends JPanel implements HudPanel.Actions {
         }
         double e = renderer.transitionProgress();
         if (e < 1) {
+            bg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             Point2D.Double c = renderer.boardCenter(maze);
             double s = 0.94 + 0.06 * e;
             bg.translate(c.x, c.y);
             bg.scale(s, s);
             bg.translate(-c.x, -c.y);
-            bg.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) e));
+            bg.setComposite(Theme.alphaComposite(e));
         }
 
         double ox = renderer.originX();

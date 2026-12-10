@@ -1,6 +1,7 @@
 package maze;
 
 import java.awt.Color;
+import java.awt.Composite;
 import java.awt.Graphics2D;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
@@ -13,6 +14,9 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class Particle {
     public enum Kind { GLOW, CONFETTI, SPARK }
+
+    private static final Rectangle2D.Double SCRATCH_RECT = new Rectangle2D.Double();
+    private static final Ellipse2D.Double SCRATCH_OVAL = new Ellipse2D.Double();
 
     private double x, y, vx, vy;
     private final double size, life, gravity, drag;
@@ -82,6 +86,8 @@ public final class Particle {
         double px = ox + x * cell;
         double py = oy + y * cell;
         double s = size * cell;
+        Composite oldComp = g.getComposite();
+        g.setColor(color);
         switch (kind) {
             case CONFETTI -> {
                 double fade = Math.min(1, k * 2.5);
@@ -90,22 +96,27 @@ public final class Particle {
                 g.rotate(rot);
                 // Fake 3D flutter: squash one axis with the spin.
                 g.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(rot * 1.7)));
-                g.setColor(Theme.alpha(color, (int) (235 * fade)));
-                g.fill(new Rectangle2D.Double(-s / 2, -s * 0.3, s, s * 0.6));
+                g.setComposite(Theme.alphaComposite(0.92 * fade));
+                SCRATCH_RECT.setFrame(-s * 0.5, -s * 0.3, s, s * 0.6);
+                g.fill(SCRATCH_RECT);
                 g.setTransform(old);
             }
             case GLOW -> {
                 double r = s * (0.5 + 0.5 * k);
-                g.setColor(Theme.alpha(color, (int) (55 * k)));
-                g.fill(new Ellipse2D.Double(px - r * 2, py - r * 2, r * 4, r * 4));
-                g.setColor(Theme.alpha(color, (int) (220 * k)));
-                g.fill(new Ellipse2D.Double(px - r / 2, py - r / 2, r, r));
+                g.setComposite(Theme.alphaComposite(0.22 * k));
+                SCRATCH_OVAL.setFrame(px - r * 2, py - r * 2, r * 4, r * 4);
+                g.fill(SCRATCH_OVAL);
+                g.setComposite(Theme.alphaComposite(0.86 * k));
+                SCRATCH_OVAL.setFrame(px - r * 0.5, py - r * 0.5, r, r);
+                g.fill(SCRATCH_OVAL);
             }
             case SPARK -> {
                 double r = s * k;
-                g.setColor(Theme.alpha(color, (int) (230 * k)));
-                g.fill(new Ellipse2D.Double(px - r, py - r, r * 2, r * 2));
+                g.setComposite(Theme.alphaComposite(0.90 * k));
+                SCRATCH_OVAL.setFrame(px - r, py - r, r * 2, r * 2);
+                g.fill(SCRATCH_OVAL);
             }
         }
+        g.setComposite(oldComp);
     }
 }
